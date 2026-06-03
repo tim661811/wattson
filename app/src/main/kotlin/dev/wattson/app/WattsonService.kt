@@ -61,7 +61,7 @@ class WattsonService : LifecycleService() {
 
     private fun summarize(devices: Map<String, DeviceState>): String {
         if (devices.isEmpty()) return "Scanning for EcoFlow devices"
-        return devices.values.joinToString(" / ") { device ->
+        return devices.values.joinToString(" · ") { device ->
             val battery = device.readings["battery_soc"]?.let { " ${it.value.toInt()}%" } ?: ""
             val phaseLabel = when (device.phase) {
                 ConnectionPhase.AUTHENTICATED -> "connected$battery"
