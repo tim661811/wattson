@@ -42,3 +42,7 @@ __pycache__/
 # Only scrubbed fixtures under tests/fixtures/protocol/ are committed.
 /tools/phase0/captures-raw/*
 !/tools/phase0/captures-raw/.gitkeep
+
+# Pre-commit secret scanner: the machine-local exact-match list (real User ID,
+# serials, MACs). The hook reads it; it must never be committed.
+/tools/git-hooks/local-secrets.txt

@@ -33,6 +33,7 @@ Three contributor extension registries: device handlers, tile types, derived met
 ## Conventions
 
 - Secrets hygiene: the User ID, EcoFlow credentials, and device keys live only on-device, encrypted. Never commit them. Real captured BLE fixtures must be scrubbed of account identifiers before committing.
+- A pre-commit secret scanner enforces this (see `tools/git-hooks/README.md`). Activate per clone: `git config core.hooksPath tools/git-hooks`. Synthetic test MACs use the `AA:BB:CC:*` space; the synthetic test User ID is `1234567890123456789`.
 - Full, descriptive names for variables, parameters, and functions. No abbreviations ("description" not "desc", "request" not "req"). Single letters only for trivial loop counters.
 - Test fixtures for protocol/handler code are real captured packets, not synthetic. The happy-path test must bite on real data.
 - Commit messages: plain, no ticket prefix (personal repo).
