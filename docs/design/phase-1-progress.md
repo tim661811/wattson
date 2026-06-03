@@ -2,6 +2,7 @@
 
 Date: 2026-06-03
 Branch: `phase-1` (not merged)
+Status: **COMPLETE — proven on-device against the real Delta 3 Plus**
 
 ## Done — L2 protocol layer (verified)
 
@@ -51,16 +52,28 @@ to `Session` so a frame split across that boundary reassembles.
   permissions, live state, readings (battery % first), raw-frame log.
 - minSdk 33 / compileSdk 35, AGP 8.7.3, Compose. No foreground service yet (Phase 2 per design).
 
-## Next — on-device proof (resume here)
+## Done — on-device proof (2026-06-03, real Delta 3 Plus)
 
-1. **Sideload + run on the real Delta 3 Plus.** Tim enters the User ID, taps Scan & connect.
-   Success = the app reaches `AUTHENTICATED` and shows a live battery %. This is the first
-   true end-to-end proof of the ECDH/handshake port on real firmware. (No BLE in WSL.)
-2. **If heartbeats don't stream after auth:** the device likely needs the RTC-response /
-   per-packet-reply logic from `connect.py` (`sendUtcTime` / `replyPacket`). That steady-state
-   listener is L4 (Phase 2); add it if the Delta 3 stays quiet post-auth.
-3. **Alternator Charger handler** (the second v1 device) — same shape as Delta 3, its own field
-   map; decode against the committed `alternator` fixtures.
+Sideloaded the spike APK; Tim ran it on his phone against the real device (`P351...`):
+reached `AUTHENTICATED`, live battery 98.6% (differs from the 98.77% fixture, so genuinely
+live), input/output watts, and time-to-full/empty all decoding; heartbeats (`cmd fe/15`,
+the same three frame shapes as the Phase 0 captures) stream continuously.
+
+Findings from the run:
+- **Heartbeats stream without the RTC-reply logic.** The `connect.py` `sendUtcTime` /
+  `replyPacket` fallback was not needed for the Delta 3 Plus; the device pushes
+  DisplayPropertyUpload on its own after auth.
+- Cosmetic: the readings UI formats with the device locale ("98,6 %"); fix in Phase 2.
+
+This was the Phase 1 exit criterion (design roadmap: "scan, connect to the Delta 3, run the
+handshake, decode battery %, print on screen"). Phase 1 is complete.
+
+## Next — Phase 2 (not started)
+
+Phone/tablet app v1 (read-only), per the design roadmap: both devices (adds the
+**Alternator Charger handler**, decode against the committed `alternator` fixtures),
+onboarding/login, foreground service, responsive Compose dashboard (declarative
+Dashboard/Tile model + tile-type and derived-reading registries).
 
 ## Notes for resuming
 
