@@ -16,4 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "wattson"
 include(":protocol")
+include(":core")
 include(":app")
