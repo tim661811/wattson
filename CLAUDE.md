@@ -39,4 +39,17 @@ Three contributor extension registries: device handlers, tile types, derived met
 
 ## Build / test
 
-To be filled in during Phase 0 once the Android Studio + Gradle project is scaffolded.
+Gradle multi-module (`:protocol` pure-Kotlin/JVM, `:app` Android). JDK 17, Gradle 8.10.2,
+AGP 8.7.3, Kotlin 2.0.21, Compose. Android SDK path is in `local.properties` (gitignored).
+
+- `./gradlew :protocol:test` — the L2 protocol unit suite (golden vectors + simulated-device
+  handshake). Runs on the JVM, no device. This is the suite to keep green.
+- `./gradlew :app:assembleDebug` — builds the sideloadable spike APK
+  (`app/build/outputs/apk/debug/app-debug.apk`).
+- BLE/Compose (L1/L5) have no meaningful unit tests by design (radio + UI); they are verified
+  on-device by sideloading the APK. The protocol port's first real-firmware proof is the spike
+  reaching "auth success" on screen.
+
+`:app` is `minSdk 33` (clean value-param BLE GATT APIs) / `compileSdk 35`. The spike has no
+login screen yet: the EcoFlow User ID is typed in at runtime and kept in memory only (never
+persisted, never committed).
