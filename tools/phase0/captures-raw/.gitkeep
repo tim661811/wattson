@@ -1,0 +1,2 @@
+# This directory is gitignored. Tim drops raw connect.py logs here;
+# the agent scrubs them into tests/fixtures/protocol/. Nothing here is committed.

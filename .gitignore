@@ -28,3 +28,16 @@ keystore.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Phase 0 Python tooling (ef-ble-reverse runs on Windows; our tools run in WSL)
+.venv/
+__pycache__/
+*.pyc
+
+# ef-ble-reverse device-auth artifact; never commit
+login_key.bin
+
+# Raw connect.py captures may contain the User ID, serials, and MACs.
+# Only scrubbed fixtures under tests/fixtures/protocol/ are committed.
+/tools/phase0/captures-raw/*
+!/tools/phase0/captures-raw/.gitkeep

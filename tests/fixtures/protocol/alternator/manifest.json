@@ -1,0 +1,9 @@
+{
+  "device": "alternator",
+  "firmware": "undetermined-phase0",
+  "source": "ef-ble-reverse connect.py stdout (Phase 0 capture)",
+  "payload_count": 20,
+  "captured_total": 86,
+  "scrubbed": true,
+  "notes": "Real decrypted payloads (curated sample); User ID, serials, and MACs redacted."
+}
