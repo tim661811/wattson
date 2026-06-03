@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wattson · Phone dashboard</title>
+  <link rel="stylesheet" href="assets/wattson.css" />
+  <style>
+    /* Phone-dashboard composition */
+    .dash {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 0 14px 14px;
+    }
+    .dash > .span-2 { grid-column: 1 / -1; }
+
+    .dash .tile { min-height: 92px; padding: 14px; border-radius: 18px; }
+    .dash .tile-label { font-size: 10px; letter-spacing: 0.14em; }
+    .dash .tile-value .v { font-size: 30px; }
+    .dash .tile-value .u { font-size: 13px; }
+    .dash .tile-state { font-size: 18px; margin-top: 6px; }
+
+    .dash .tile--hero {
+      min-height: 158px;
+      padding: 18px 18px 16px;
+      background: linear-gradient(155deg, oklch(15% 0.014 230) 0%, oklch(10% 0.008 240) 100%);
+      border: 1px solid var(--border-2);
+    }
+    .dash .tile--hero .v { font-size: 78px; letter-spacing: -0.045em; }
+    .dash .tile--hero .u { font-size: 20px; }
+    .dash .tile--hero .tile-cap {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--positive);
+      margin-top: 8px;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .dash .tile--hero .tile-cap .glyph {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--positive);
+      box-shadow: 0 0 0 4px oklch(72% 0.18 150 / 0.18);
+    }
+
+    .dash .tile--net .v { font-size: 38px; }
+    .dash .tile--net .sign-tag { margin-left: 8px; }
+
+    .dual-line {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+    .dual-line .sep { width: 1px; height: 44px; background: var(--border); }
+    .dual-line .col .l {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .dual-line .col .v {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+      color: var(--fg-strong);
+      display: inline-flex; align-items: baseline; gap: 6px;
+    }
+    .dual-line .col .v .u {
+      font-size: 12px; color: var(--muted); font-weight: 400;
+    }
+
+    /* Scanning state */
+    .scanning {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 30px 0;
+      text-align: center;
+      gap: 22px;
+    }
+    .scan-ring {
+      position: relative;
+      width: 168px; height: 168px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+    }
+    .scan-ring .ring {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 1px solid var(--accent-dim);
+      opacity: 0;
+      animation: scan-pulse 2.4s ease-out infinite;
+    }
+    .scan-ring .ring:nth-child(2) { animation-delay: 0.8s; }
+    .scan-ring .ring:nth-child(3) { animation-delay: 1.6s; }
+    @keyframes scan-pulse {
+      0% { transform: scale(0.45); opacity: 0.9; }
+      80% { transform: scale(1.0); opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .scan-ring .core {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent) 0%, oklch(56% 0.18 250) 100%);
+      display: grid; place-items: center;
+      color: var(--accent-ink);
+      box-shadow: 0 0 0 1px oklch(70% 0.14 230 / 0.4),
+                  0 8px 24px -10px oklch(72% 0.14 230 / 0.5);
+      z-index: 1;
+    }
+    .scan-ring .core svg { width: 26px; height: 26px; }
+
+    .scan-text h2 {
+      font-size: 20px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      letter-spacing: -0.01em;
+    }
+    .scan-text p {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin: 0;
+      line-height: 1.5;
+      max-width: 28ch;
+    }
+    .scan-tips {
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .scan-tips li {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 10px;
+      text-align: left;
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 8px 12px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .scan-tips li .n {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      padding-top: 1px;
+    }
+    .ic { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Reconnecting note (specific styling) */
+    .reconn-note {
+      margin: 0 14px 12px;
+    }
+    .reconn-note .hint {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    .reconn-note .hint .icn {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: oklch(38% 0.08 75 / 0.45);
+      color: var(--warning);
+      display: grid; place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      margin-top: 1px;
+    }
+    .reconn-note p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .reconn-note .ecoflow {
+      font-family: var(--font-mono);
+      color: var(--warning);
+      letter-spacing: 0.02em;
+    }
+
+    /* Dimmed tiles (when a device is in reconnect) */
+    .tile--dim .v { color: var(--subtle) !important; }
+    .tile--dim .tile-state { color: var(--subtle); }
+    .tile--dim .dash-mark {
+      color: var(--faint);
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 30px;
+    }
+
+    /* Skeleton shimmer block */
+    .sk { display: inline-block; border-radius: 6px; }
+    .sk--v { width: 100px; height: 28px; }
+    .sk--v-lg { width: 160px; height: 56px; }
+    .sk--unit { width: 22px; height: 13px; }
+    .sk--state { width: 120px; height: 16px; }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <header class="stage-head">
+      <div>
+        <span class="crumb">Wattson · 02 / 03 · Phone live monitoring</span>
+        <h1>Glanceable power data. Updates every second or two.</h1>
+        <p>Four states across one continuous screen: happy path, a device discovered but tiles still loading, both devices reconnecting after another app stole the channel, and the cold-start scanning view.</p>
+      </div>
+      <div class="stage-meta">
+        <div><b>Android · Material 3</b></div>
+        <div>Pixel · 392 × 824 · Dark</div>
+      </div>
+    </header>
+
+    <section class="frames" style="grid-template-columns: repeat(4, max-content);">
+
+      <!-- ============================================================
+           FRAME 1 — Happy path
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">01</span> Happy · everything live</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>14:22</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+
+              <div class="app-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+                <span class="meta">14:22 · 4.6h on</span>
+              </div>
+
+              <div class="conn-rail" style="padding-left: 14px; padding-right: 14px;">
+                <span class="chip chip--ok">
+                  <span class="dot"></span>
+                  <span class="label">Delta 3 Plus</span>
+                  <span class="state">Connected</span>
+                </span>
+                <span class="chip chip--ok">
+                  <span class="dot"></span>
+                  <span class="label">Alt. Charger</span>
+                  <span class="state">Connected</span>
+                </span>
+              </div>
+
+              <div class="dash">
+                <!-- Hero -->
+                <div class="tile tile--hero span-2">
+                  <div class="tile-label">Delta 3 Plus · battery <span class="tag mono">SoC</span></div>
+                  <div class="tile-value">
+                    <span class="v">98.6</span>
+                    <span class="u">%</span>
+                  </div>
+                  <span class="tile-cap"><span class="glyph"></span>Charging from alternator</span>
+                </div>
+
+                <!-- Net power, full width -->
+                <div class="tile tile--net span-2">
+                  <div class="tile-label">Net power <span class="tag mono">battery flow</span></div>
+                  <div class="tile-value">
+                    <span class="v v--positive">+245</span>
+                    <span class="u">W</span>
+                    <span class="sign-tag sign-tag--in">FILLING</span>
+                  </div>
+                </div>
+
+                <!-- Alt status -->
+                <div class="tile span-2">
+                  <div class="tile-label">Alternator charger</div>
+                  <div class="tile-state">Battery maintenance</div>
+                </div>
+
+                <!-- In / Out -->
+                <div class="tile">
+                  <div class="tile-label">Input</div>
+                  <div class="tile-value">
+                    <span class="v">412</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Output</div>
+                  <div class="tile-value">
+                    <span class="v">167</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+
+                <!-- Alt DC + Car V -->
+                <div class="tile">
+                  <div class="tile-label">Alt. DC power</div>
+                  <div class="tile-value">
+                    <span class="v">412</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Car battery</div>
+                  <div class="tile-value">
+                    <span class="v">12.6</span>
+                    <span class="u">V</span>
+                  </div>
+                </div>
+
+                <!-- Time to full -->
+                <div class="tile span-2">
+                  <div class="tile-label">Time to full <span class="tag mono">@ 245 W</span></div>
+                  <div class="tile-value">
+                    <span class="v">3 h 20 min</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 2 — Skeleton (device discovered, tiles loading)
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">02</span> Skeleton · loading values</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>14:22</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+
+              <div class="app-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+                <span class="meta">Connecting…</span>
+              </div>
+
+              <div class="conn-rail" style="padding-left: 14px; padding-right: 14px;">
+                <span class="chip chip--blue">
+                  <span class="dot"></span>
+                  <span class="label">Delta 3 Plus</span>
+                  <span class="state">Connecting</span>
+                </span>
+                <span class="chip chip--blue">
+                  <span class="dot"></span>
+                  <span class="label">Alt. Charger</span>
+                  <span class="state">Connecting</span>
+                </span>
+              </div>
+
+              <div class="dash">
+                <!-- Hero skeleton -->
+                <div class="tile tile--hero span-2">
+                  <div class="tile-label">Delta 3 Plus · battery</div>
+                  <div class="tile-value" style="margin-top: 14px;">
+                    <span class="skeleton sk sk--v-lg">000.0</span>
+                    <span class="skeleton sk sk--unit">%</span>
+                  </div>
+                  <span class="tile-cap" style="color: var(--muted);">
+                    <span class="glyph" style="background: var(--accent); box-shadow: 0 0 0 4px oklch(72% 0.14 230 / 0.18);"></span>
+                    Reading state…
+                  </span>
+                </div>
+
+                <div class="tile tile--net span-2">
+                  <div class="tile-label">Net power</div>
+                  <div class="tile-value">
+                    <span class="skeleton sk sk--v">+000</span>
+                    <span class="skeleton sk sk--unit">W</span>
+                  </div>
+                </div>
+
+                <div class="tile span-2">
+                  <div class="tile-label">Alternator charger</div>
+                  <div class="tile-state"><span class="skeleton sk sk--state">Battery maintenance</span></div>
+                </div>
+
+                <div class="tile">
+                  <div class="tile-label">Input</div>
+                  <div class="tile-value">
+                    <span class="skeleton sk sk--v">000</span>
+                    <span class="skeleton sk sk--unit">W</span>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Output</div>
+                  <div class="tile-value">
+                    <span class="skeleton sk sk--v">000</span>
+                    <span class="skeleton sk sk--unit">W</span>
+                  </div>
+                </div>
+
+                <div class="tile">
+                  <div class="tile-label">Alt. DC power</div>
+                  <div class="tile-value">
+                    <span class="skeleton sk sk--v">000</span>
+                    <span class="skeleton sk sk--unit">W</span>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Car battery</div>
+                  <div class="tile-value">
+                    <span class="skeleton sk sk--v">00.0</span>
+                    <span class="skeleton sk sk--unit">V</span>
+                  </div>
+                </div>
+
+                <div class="tile span-2">
+                  <div class="tile-label">Time to full / empty</div>
+                  <div class="tile-value">
+                    <span class="skeleton sk" style="width: 140px; height: 26px;">0 h 00 min</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 3 — Reconnecting (another app holding the connection)
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">03</span> Reconnecting · channel held</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>14:23</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+
+              <div class="app-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+                <span class="meta">Last reading 14s ago</span>
+              </div>
+
+              <div class="conn-rail" style="padding-left: 14px; padding-right: 14px;">
+                <span class="chip chip--warn">
+                  <span class="dot"></span>
+                  <span class="label">Delta 3 Plus</span>
+                  <span class="state">Reconnecting</span>
+                </span>
+                <span class="chip chip--ok">
+                  <span class="dot"></span>
+                  <span class="label">Alt. Charger</span>
+                  <span class="state">Connected</span>
+                </span>
+              </div>
+
+              <div class="reconn-note">
+                <div class="note note--warn">
+                  <div class="hint">
+                    <span class="icn">!</span>
+                    <p>
+                      <b>Another app may be holding the link.</b>
+                      EcoFlow devices accept only one connection at a time. If the <span class="ecoflow">EcoFlow app</span> is open, close it — Wattson will reconnect within a few seconds.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dash">
+                <!-- Hero — dimmed, last known + age -->
+                <div class="tile tile--hero span-2 tile--dim">
+                  <div class="tile-label">
+                    Delta 3 Plus · battery
+                    <span class="tag mono" style="color: var(--warning);">14s STALE</span>
+                  </div>
+                  <div class="tile-value">
+                    <span class="v" style="color: var(--muted) !important;">98.6</span>
+                    <span class="u">%</span>
+                  </div>
+                  <span class="tile-cap" style="color: var(--warning);">
+                    <span class="glyph" style="background: var(--warning); box-shadow: 0 0 0 4px oklch(76% 0.15 75 / 0.18);"></span>
+                    Last reading · awaiting link
+                  </span>
+                </div>
+
+                <div class="tile tile--net span-2 tile--dim">
+                  <div class="tile-label">Net power</div>
+                  <div class="tile-value">
+                    <span class="v" style="color: var(--subtle) !important;">—</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+
+                <!-- Alternator still live -->
+                <div class="tile span-2">
+                  <div class="tile-label">Alternator charger</div>
+                  <div class="tile-state">Charging</div>
+                </div>
+
+                <div class="tile tile--dim">
+                  <div class="tile-label">Input</div>
+                  <div class="tile-value">
+                    <span class="dash-mark">—</span>
+                  </div>
+                </div>
+                <div class="tile tile--dim">
+                  <div class="tile-label">Output</div>
+                  <div class="tile-value">
+                    <span class="dash-mark">—</span>
+                  </div>
+                </div>
+
+                <div class="tile">
+                  <div class="tile-label">Alt. DC power</div>
+                  <div class="tile-value">
+                    <span class="v">386</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Car battery</div>
+                  <div class="tile-value">
+                    <span class="v">12.6</span>
+                    <span class="u">V</span>
+                  </div>
+                </div>
+
+                <div class="tile span-2 tile--dim">
+                  <div class="tile-label">Time to full <span class="tag mono">paused</span></div>
+                  <div class="tile-value">
+                    <span class="v" style="color: var(--subtle) !important;">—</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 4 — Scanning (cold start, no devices)
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">04</span> Scanning · no devices yet</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>14:21</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+
+              <div class="app-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+                <span class="meta">Cold start</span>
+              </div>
+
+              <div class="conn-rail" style="padding-left: 14px; padding-right: 14px;">
+                <span class="chip chip--idle">
+                  <span class="dot"></span>
+                  <span class="label">Delta 3 Plus</span>
+                  <span class="state">Searching…</span>
+                </span>
+                <span class="chip chip--idle">
+                  <span class="dot"></span>
+                  <span class="label">Alt. Charger</span>
+                  <span class="state">Searching…</span>
+                </span>
+              </div>
+
+              <div class="scanning">
+                <div class="scan-ring">
+                  <span class="ring"></span>
+                  <span class="ring"></span>
+                  <span class="ring"></span>
+                  <span class="core" aria-hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 4l10 8-10 8"/><path d="M7 4v16"/><path d="M11 7l3 3M14 14l-3 3"/></svg>
+                  </span>
+                </div>
+
+                <div class="scan-text">
+                  <h2>Looking for your gear</h2>
+                  <p>Scanning Bluetooth for a Delta 3 Plus and an alternator charger. Stand within a couple of meters.</p>
+                </div>
+
+                <ul class="scan-tips">
+                  <li>
+                    <span class="n">01</span>
+                    <span>Power on the <b>Delta 3 Plus</b> with a long-press.</span>
+                  </li>
+                  <li>
+                    <span class="n">02</span>
+                    <span>Close the <b>EcoFlow app</b> — only one app can hold each device's link.</span>
+                  </li>
+                  <li>
+                    <span class="n">03</span>
+                    <span>If nothing shows up in 30 s, tap the wordmark to retry.</span>
+                  </li>
+                </ul>
+              </div>
+
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============================================================
+         Specs footer — for handoff context
+         ============================================================ -->
+    <section style="max-width: 1700px; margin: 56px auto 0; padding: 32px 0 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;">
+      <div>
+        <div class="eyebrow" style="color: var(--accent); margin-bottom: 12px;"><span class="dot" style="background: var(--accent);"></span>Tile system</div>
+        <p>One value tile (<span class="mono">label + big number + unit</span>) and one status tile (<span class="mono">label + state word</span>). Hero tile is a value tile spanning 2 cols with bigger type.</p>
+      </div>
+      <div>
+        <div class="eyebrow" style="color: var(--accent); margin-bottom: 12px;"><span class="dot" style="background: var(--accent);"></span>Width-stable values</div>
+        <p>All numerics use <span class="mono">JetBrains Mono</span> with <span class="mono">tabular-nums</span>. A jump from <span class="mono">98.6 %</span> → <span class="mono">100.0 %</span> doesn't shift the layout.</p>
+      </div>
+      <div>
+        <div class="eyebrow" style="color: var(--accent); margin-bottom: 12px;"><span class="dot" style="background: var(--accent);"></span>"99+ h"</div>
+        <p>Time-to-full / time-to-empty tile uses the same value slot as a word string, not a chart. Effectively-infinite values render as <span class="mono">99+ h</span> with no overflow.</p>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
