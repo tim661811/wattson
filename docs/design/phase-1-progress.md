@@ -15,7 +15,7 @@ The highest-risk piece is ported and unit-tested on the JVM, no device needed:
   `FrameReader` (0x5A5A stream reassembly), `Handshake` (state machine) + `Session`,
   `ProtobufReader` (minimal scalar wire reader).
 - Validated against **real Phase 0 frames** and independent Python/ECDH references.
-- License: ef-ble-reverse + ha-ef-ble are Apache-2.0 (compatible with our MIT); see repo-root `NOTICE`.
+- License: ef-ble-reverse + ha-ef-ble are Apache-2.0, same as the whole repo; see repo-root `NOTICE`.
 
 ## Done — handshake state machine (verified)
 

@@ -41,5 +41,5 @@ your star first.
 
 ## License
 
-MIT. See `LICENSE`. The portions derived from the projects above remain under the
-Apache License 2.0 (see `NOTICE`).
+Apache-2.0. See `LICENSE` and `NOTICE` — the same license as the upstream projects the
+protocol port derives from, so the whole repo carries one license.

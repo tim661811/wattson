@@ -24,9 +24,6 @@ The derived portions are:
 login_key.bin is a static, public, non-account-specific constant (the same for
 every user) shipped by the upstream project; it is not a secret.
 
-A copy of the Apache License 2.0 is included in this repository as
-LICENSE-APACHE-2.0 (also available at https://www.apache.org/licenses/LICENSE-2.0).
-
-Wattson itself is licensed under the MIT License (see LICENSE). The portions
-derived from ef-ble-reverse and ha-ef-ble remain under the Apache License 2.0;
-this NOTICE is retained to satisfy Apache-2.0 attribution requirements.
+Wattson is licensed under the Apache License 2.0 (see LICENSE), the same
+license as the projects it derives from. This NOTICE is retained to satisfy
+Apache-2.0 attribution requirements.

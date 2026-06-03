@@ -2,7 +2,7 @@
 
 Date: 2026-06-03
 Status: approved design, pre-implementation
-License: MIT
+License: Apache-2.0 (same as the upstream protocol projects)
 Repo: public, github.com/tim661811/wattson
 
 ## What this is

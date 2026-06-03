@@ -1,6 +1,6 @@
 # Wattson
 
-Offline-first Android app that reads and controls EcoFlow portable-power gear directly over Bluetooth LE, on phone, tablet, and Android Auto, with no cloud at runtime. Public, MIT-licensed.
+Offline-first Android app that reads and controls EcoFlow portable-power gear directly over Bluetooth LE, on phone, tablet, and Android Auto, with no cloud at runtime. Public, Apache-2.0-licensed (same as the upstream protocol projects).
 
 This is an unofficial project, not affiliated with or endorsed by EcoFlow.
 
