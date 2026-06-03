@@ -27,6 +27,21 @@ python3 -m unittest discover -s tests -v   # run all tool tests
 python3 fetch_user_id.py                    # interactive: prints the User ID
 ```
 
+## One-shot capture (Windows)
+
+`windows/Invoke-Phase0Capture.ps1` does Tasks 3-4 in a single command: it
+ensures a real Python (the Microsoft Store `python.exe` is only a stub), clones
++ builds `ef-ble-reverse`, generates the login key, then scans and captures
+every EcoFlow device, writing logs + `summary.txt` + a gitignored `secrets.txt`
+straight into `captures-raw/`. Run from Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "\\wsl.localhost\Ubuntu\home\tim\wattson\tools\phase0\windows\Invoke-Phase0Capture.ps1"
+```
+
+It prompts for the User ID. The only manual step is closing the official
+EcoFlow app before it scans (one BLE connection per device).
+
 ## Secrets rule
 
 The User ID, EcoFlow credentials, device serials, BLE MACs, and `login_key.bin`
