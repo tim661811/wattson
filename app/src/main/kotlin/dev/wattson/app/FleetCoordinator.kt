@@ -1,4 +1,3 @@
-// app/src/main/kotlin/dev/wattson/app/FleetCoordinator.kt
 package dev.wattson.app
 
 import android.annotation.SuppressLint

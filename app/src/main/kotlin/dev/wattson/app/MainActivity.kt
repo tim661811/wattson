@@ -1,4 +1,3 @@
-// app/src/main/kotlin/dev/wattson/app/MainActivity.kt
 package dev.wattson.app
 
 import android.Manifest

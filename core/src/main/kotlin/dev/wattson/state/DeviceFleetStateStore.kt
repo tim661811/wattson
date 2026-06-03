@@ -28,10 +28,11 @@ data class DeviceState(
 
 /**
  * L4: the single source of truth for every connected device's state. The
- * foreground service's coordinators write to it from BLE callback threads
- * (all mutation goes through StateFlow.update, which is atomic); the phone,
- * tablet, and (Phase 3) Android Auto surfaces all collect from it, so they
- * can never disagree.
+ * foreground service's coordinators write to it (currently from their
+ * main-confined scope, but all mutation goes through StateFlow.update, which
+ * is an atomic CAS loop, so the store stays correct under any writer
+ * threading); the phone, tablet, and (Phase 3) Android Auto surfaces all
+ * collect from it, so they can never disagree.
  */
 class DeviceFleetStateStore {
     private val devicesFlow = MutableStateFlow<Map<String, DeviceState>>(emptyMap())

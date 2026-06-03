@@ -1,4 +1,3 @@
-// app/src/main/kotlin/dev/wattson/app/DeviceCoordinator.kt
 package dev.wattson.app
 
 import android.bluetooth.BluetoothDevice
@@ -156,6 +155,10 @@ class DeviceCoordinator(
         connection?.close()
         connection = null
         session = null
+        // Also drop the handshake: a notification queued just before this disconnect
+        // would otherwise feed the dead handshake's state machine. With it nulled,
+        // that stale onNotify is a clean no-op.
+        handshake = null
         if (stopped) return
         stateStore.onPhase(serial, ConnectionPhase.RECONNECTING, reason)
         scheduleReconnect()

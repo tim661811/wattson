@@ -1,4 +1,3 @@
-// app/src/main/kotlin/dev/wattson/app/WattsonService.kt
 package dev.wattson.app
 
 import android.app.Notification
