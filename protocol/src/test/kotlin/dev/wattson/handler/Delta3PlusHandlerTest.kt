@@ -30,10 +30,8 @@ class Delta3PlusHandlerTest {
     @Test
     fun decodesBatteryAndRemainingTimeFromARealHeartbeat() {
         // Real Delta 3 Plus heartbeat captured in Phase 0 (battery was ~98.8% at capture).
-        // The version-19 payload is XOR-masked with seq[0], which Packet.fromBytes undoes.
-        val packet = Packet.fromBytes(loadFixture("payload-0010.hex"), isXor = true)!!
-
-        val readings = handler.parse(packet).associateBy { it.key }
+        // The version-19 payload is XOR-masked with seq[0]; the handler owns undoing it.
+        val readings = handler.parse(loadFixture("payload-0010.hex")).associateBy { it.key }
 
         assertEquals(98.77, readings.getValue("battery_soc").value, 0.01)
         assertEquals("%", readings.getValue("battery_soc").unit)
@@ -43,18 +41,16 @@ class Delta3PlusHandlerTest {
 
     @Test
     fun decodesThroughputPowerFromARealHeartbeat() {
-        val packet = Packet.fromBytes(loadFixture("payload-0007.hex"), isXor = true)!!
-
-        val readings = handler.parse(packet).associateBy { it.key }
+        val readings = handler.parse(loadFixture("payload-0007.hex")).associateBy { it.key }
 
         assertEquals(0.0, readings.getValue("input_power").value, 0.01)
         assertEquals(0.0, readings.getValue("output_power").value, 0.01)
     }
 
     @Test
-    fun ignoresNonHeartbeatPackets() {
+    fun ignoresNonHeartbeatFrames() {
         val unrelated = Packet(src = 0x35, dst = 0x21, cmdSet = 0x01, cmdId = 0x52)
 
-        assertTrue(handler.parse(unrelated).isEmpty())
+        assertTrue(handler.parse(unrelated.toBytes()).isEmpty())
     }
 }

@@ -160,10 +160,10 @@ class WattsonViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun displayDecryptedFrames(decryptedFrames: List<ByteArray>) {
-        // Delta 3 heartbeats are version-19 XOR-masked, undone by isXor = true (an L3 quirk).
+        val newReadings = decryptedFrames.flatMap(delta3Handler::parse)
+        // For the raw-frame log only; the handler owns the XOR quirk for decoding.
         val packets = decryptedFrames.mapNotNull { Packet.fromBytes(it, isXor = true) }
-        if (packets.isEmpty()) return
-        val newReadings = packets.flatMap(delta3Handler::parse)
+        if (packets.isEmpty() && newReadings.isEmpty()) return
         val rendered = packets.map(::renderPacket)
         state.update { current ->
             current.copy(
