@@ -17,12 +17,12 @@ class EcdhSessionTest {
         val ours = EcdhSession.generate()
         val theirs = EcdhSession.generate()
 
-        val a = ours.deriveShared(theirs.publicKey)
-        val b = theirs.deriveShared(ours.publicKey)
+        val sharedFromOurs = ours.deriveShared(theirs.publicKey)
+        val sharedFromTheirs = theirs.deriveShared(ours.publicKey)
 
-        assertEquals(hexOf(b.key), hexOf(a.key))
-        assertEquals(hexOf(b.iv), hexOf(a.iv))
-        assertEquals(16, a.key.size)
-        assertEquals(16, a.iv.size)
+        assertEquals(hexOf(sharedFromTheirs.key), hexOf(sharedFromOurs.key))
+        assertEquals(hexOf(sharedFromTheirs.iv), hexOf(sharedFromOurs.iv))
+        assertEquals(16, sharedFromOurs.key.size)
+        assertEquals(16, sharedFromOurs.iv.size)
     }
 }
