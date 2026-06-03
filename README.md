@@ -8,7 +8,10 @@ It exists because EcoFlow's own Android Auto integration is unreliable and never
 
 ## Status
 
-Early. The design is approved and implementation has not started. See `docs/design/2026-06-03-architecture.md` for the full design and `docs/design/HANDOFF.md` for current state.
+Early but real: the protocol port is proven against actual hardware. The BLE handshake,
+session crypto, and live battery decode all work on a real Delta 3 Plus (Phase 1 spike app).
+See `docs/design/2026-06-03-architecture.md` for the full design and
+`docs/design/phase-1-progress.md` for current state.
 
 ## How it works (short version)
 
@@ -20,6 +23,23 @@ Early. The design is approved and implementation has not started. See `docs/desi
 
 Targeted first: EcoFlow Delta 3 Plus, Alternator Charger. Glacier fridge is planned (its BLE still needs reverse-engineering). Adding a device is a localized contribution, see the design doc.
 
+## Credits
+
+Wattson would not exist without the community reverse-engineering of EcoFlow's BLE protocol.
+The heavy lifting was done by these projects, both by [@rabits](https://github.com/rabits)
+(Apache-2.0):
+
+- **[ef-ble-reverse](https://github.com/rabits/ef-ble-reverse)** — the original
+  reverse-engineering of the EcoFlow BLE "V2" protocol: the authentication handshake, frame
+  formats, and session crypto. Wattson's `:protocol` module is a Kotlin port of this work.
+- **[ha-ef-ble](https://github.com/rabits/ha-ef-ble)** — the Home Assistant integration built
+  on it, whose per-device modules map the protobuf fields to real readings. Wattson's device
+  handlers (battery %, watts, time-to-full) use the field maps documented there.
+
+See `NOTICE` for the formal attribution. If you find Wattson useful, those projects deserve
+your star first.
+
 ## License
 
-MIT. See `LICENSE`.
+MIT. See `LICENSE`. The portions derived from the projects above remain under the
+Apache License 2.0 (see `NOTICE`).
