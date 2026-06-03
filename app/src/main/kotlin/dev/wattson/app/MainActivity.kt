@@ -1,3 +1,4 @@
+// app/src/main/kotlin/dev/wattson/app/MainActivity.kt
 package dev.wattson.app
 
 import android.Manifest
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,39 +25,45 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.wattson.dashboard.ReadingFormat
 
-private val BLE_PERMISSIONS = arrayOf(
+private val REQUIRED_PERMISSIONS = arrayOf(
     Manifest.permission.BLUETOOTH_SCAN,
     Manifest.permission.BLUETOOTH_CONNECT,
+    Manifest.permission.POST_NOTIFICATIONS,
 )
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val application = application as WattsonApplication
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    SpikeScreen()
+                    FleetStatusScreen(application)
                 }
             }
         }
     }
 }
 
+/** Temporary pre-design screen: User ID entry + start, and a raw fleet dump. */
 @Composable
-private fun SpikeScreen(viewModel: WattsonViewModel = viewModel()) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val uiState by viewModel.uiState.collectAsState()
-    var userId by remember { mutableStateOf("") }
+private fun FleetStatusScreen(application: WattsonApplication) {
+    val context = LocalContext.current
+    val devices by application.stateStore.devices.collectAsState()
+    var userId by remember { mutableStateOf(application.userIdStore.load() ?: "") }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
-        if (grants.values.all { it }) viewModel.start(userId.trim())
+        if (grants.values.all { it }) {
+            application.userIdStore.save(userId.trim())
+            WattsonService.start(context)
+        }
     }
 
     Column(
@@ -67,7 +72,7 @@ private fun SpikeScreen(viewModel: WattsonViewModel = viewModel()) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Wattson — Phase 1 BLE spike", style = MaterialTheme.typography.titleLarge)
+        Text("Wattson", style = MaterialTheme.typography.titleLarge)
 
         OutlinedTextField(
             value = userId,
@@ -79,44 +84,29 @@ private fun SpikeScreen(viewModel: WattsonViewModel = viewModel()) {
 
         Button(
             onClick = {
-                val alreadyGranted = BLE_PERMISSIONS.all {
+                val alreadyGranted = REQUIRED_PERMISSIONS.all {
                     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
                 }
-                if (alreadyGranted) viewModel.start(userId.trim()) else permissionLauncher.launch(BLE_PERMISSIONS)
+                if (alreadyGranted) {
+                    application.userIdStore.save(userId.trim())
+                    WattsonService.start(context)
+                } else {
+                    permissionLauncher.launch(REQUIRED_PERMISSIONS)
+                }
             },
             enabled = userId.isNotBlank(),
         ) {
-            Text("Scan & connect")
+            Text("Start")
         }
 
-        Text("State: ${uiState.phase}", style = MaterialTheme.typography.titleMedium)
-        uiState.serial?.let { Text("Device: $it") }
-        uiState.message?.let { Text(it) }
-
-        if (uiState.readings.isNotEmpty()) {
-            Text("Readings", style = MaterialTheme.typography.titleMedium)
-            uiState.readings.forEach { reading ->
-                val value = if (reading.value == reading.value.toLong().toDouble()) {
-                    reading.value.toLong().toString()
-                } else {
-                    "%.1f".format(reading.value)
-                }
-                Text("${reading.label}: $value ${reading.unit}", style = MaterialTheme.typography.bodyLarge)
+        devices.values.forEach { device ->
+            Text("${device.displayName}: ${device.phase}${device.statusMessage?.let { " ($it)" } ?: ""}")
+            device.readings.values.forEach { reading ->
+                Text("  ${reading.label}: ${ReadingFormat.value(reading.value)} ${reading.unit}")
             }
         }
-
-        if (uiState.packetLog.isNotEmpty()) {
-            Text("Decrypted frames", style = MaterialTheme.typography.titleMedium)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f) // take the remaining height, not the full parent height
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                uiState.packetLog.forEach { line ->
-                    Text(line, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+        if (devices.isEmpty()) {
+            Text("No devices yet. Start the service and power on the EcoFlow gear.")
         }
     }
 }

@@ -1,0 +1,165 @@
+// app/src/main/kotlin/dev/wattson/app/DeviceCoordinator.kt
+package dev.wattson.app
+
+import android.bluetooth.BluetoothDevice
+import android.content.Context
+import android.util.Log
+import dev.wattson.handler.DeviceHandler
+import dev.wattson.protocol.Handshake
+import dev.wattson.protocol.HandshakeResult
+import dev.wattson.protocol.Packet
+import dev.wattson.protocol.Session
+import dev.wattson.protocol.TimeSync
+import dev.wattson.state.ConnectionPhase
+import dev.wattson.state.DeviceFleetStateStore
+import dev.wattson.state.ReconnectBackoff
+import java.security.GeneralSecurityException
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Owns one EcoFlow device for the service's lifetime: connect, run the
+ * [Handshake], stream heartbeats through this device's [DeviceHandler], answer
+ * time requests, and reconnect with backoff when the link drops. All state goes
+ * through the [DeviceFleetStateStore]; this class holds no UI-visible state.
+ *
+ * BLE callbacks arrive on binder threads; the volatile session/handshake
+ * references follow the same pattern the Phase 1 spike proved on-device.
+ */
+class DeviceCoordinator(
+    private val context: Context,
+    private val device: BluetoothDevice,
+    private val serial: String,
+    private val handler: DeviceHandler,
+    private val userId: String,
+    private val stateStore: DeviceFleetStateStore,
+    private val scope: CoroutineScope,
+) {
+    @Volatile private var handshake: Handshake? = null
+    @Volatile private var session: Session? = null
+    @Volatile private var connection: BleConnection? = null
+    @Volatile private var stopped = false
+    private val backoff = ReconnectBackoff()
+    private var reconnectJob: Job? = null
+
+    fun start() {
+        connect(ConnectionPhase.CONNECTING)
+    }
+
+    fun stop() {
+        stopped = true
+        reconnectJob?.cancel()
+        connection?.close()
+        connection = null
+        session = null
+        handshake = null
+        stateStore.onPhase(serial, ConnectionPhase.DISCONNECTED, "stopped")
+    }
+
+    private fun connect(reportedPhase: ConnectionPhase) {
+        stateStore.onPhase(serial, reportedPhase)
+        session = null
+        handshake = Handshake(userId, serial)
+        connection = BleConnection(
+            context = context,
+            device = device,
+            onReady = ::onTransportReady,
+            onNotify = ::onNotify,
+            onClosed = ::onClosed,
+        ).also { it.connect() }
+    }
+
+    private fun onTransportReady() {
+        val activeHandshake = handshake ?: return
+        stateStore.onPhase(serial, ConnectionPhase.HANDSHAKING)
+        writeOrReconnect(activeHandshake.start())
+    }
+
+    private fun onNotify(bytes: ByteArray) {
+        val activeSession = session
+        if (activeSession != null) {
+            // A corrupted frame must not kill the link: drop it and keep streaming.
+            val frames = try {
+                activeSession.receiveRaw(bytes)
+            } catch (decryptError: GeneralSecurityException) {
+                Log.w(TAG, "$serial: dropping undecryptable frame: ${decryptError.message}")
+                return
+            }
+            processFrames(frames)
+            return
+        }
+
+        when (val result = handshake?.onReceive(bytes)) {
+            is HandshakeResult.Send -> writeOrReconnect(result.frame)
+            is HandshakeResult.Authenticated -> {
+                session = result.session
+                backoff.reset()
+                stateStore.onPhase(serial, ConnectionPhase.AUTHENTICATED)
+                // Heartbeats can arrive bundled with the auth reply; don't drop them.
+                processFrames(result.pendingFrames)
+            }
+            is HandshakeResult.Failed -> {
+                stateStore.onPhase(serial, ConnectionPhase.RECONNECTING, "handshake failed: ${result.reason}")
+                connection?.close()
+                scheduleReconnect()
+            }
+            HandshakeResult.NeedMoreData, null -> Unit
+        }
+    }
+
+    private fun processFrames(frames: List<ByteArray>) {
+        if (frames.isEmpty()) return
+        stateStore.onReadings(serial, frames.flatMap(handler::parse))
+        // The device may ask the host for the time after auth (the Alternator does);
+        // ha-ef-ble answers with three time packets, so we do too. Detection reads
+        // routing fields only, so the XOR-masked-payload quirk doesn't matter here.
+        if (frames.mapNotNull { Packet.fromBytes(it) }.any(TimeSync::isTimeRequest)) {
+            replyWithTime()
+        }
+    }
+
+    private fun replyWithTime() {
+        val activeSession = session ?: return
+        val now = Instant.now()
+        val timezoneOffsetHours = ZoneId.systemDefault().rules.getOffset(now).totalSeconds / 3600.0
+        TimeSync.replyPackets(now.epochSecond, timezoneOffsetHours).forEach { packet ->
+            if (connection?.write(activeSession.encrypt(packet)) != true) {
+                Log.w(TAG, "$serial: time-sync write failed")
+            }
+        }
+    }
+
+    private fun writeOrReconnect(frame: ByteArray) {
+        if (connection?.write(frame) != true) {
+            stateStore.onPhase(serial, ConnectionPhase.RECONNECTING, "BLE write failed")
+            connection?.close()
+            scheduleReconnect()
+        }
+    }
+
+    private fun onClosed(reason: String) {
+        // Release the GATT client even on device-initiated disconnects, or it leaks across retries.
+        connection?.close()
+        connection = null
+        session = null
+        if (stopped) return
+        stateStore.onPhase(serial, ConnectionPhase.RECONNECTING, reason)
+        scheduleReconnect()
+    }
+
+    private fun scheduleReconnect() {
+        if (stopped || reconnectJob?.isActive == true) return
+        reconnectJob = scope.launch {
+            delay(backoff.nextDelayMillis())
+            if (!stopped) connect(ConnectionPhase.RECONNECTING)
+        }
+    }
+
+    private companion object {
+        const val TAG = "DeviceCoordinator"
+    }
+}
