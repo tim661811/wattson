@@ -93,6 +93,18 @@ private fun SpikeScreen(viewModel: WattsonViewModel = viewModel()) {
         uiState.serial?.let { Text("Device: $it") }
         uiState.message?.let { Text(it) }
 
+        if (uiState.readings.isNotEmpty()) {
+            Text("Readings", style = MaterialTheme.typography.titleMedium)
+            uiState.readings.forEach { reading ->
+                val value = if (reading.value == reading.value.toLong().toDouble()) {
+                    reading.value.toLong().toString()
+                } else {
+                    "%.1f".format(reading.value)
+                }
+                Text("${reading.label}: $value ${reading.unit}", style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+
         if (uiState.packetLog.isNotEmpty()) {
             Text("Decrypted frames", style = MaterialTheme.typography.titleMedium)
             Column(

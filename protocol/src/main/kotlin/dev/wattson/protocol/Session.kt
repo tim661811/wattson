@@ -15,8 +15,17 @@ class Session(
 ) {
     private val reader = FrameReader()
 
-    /** Reassemble, decrypt, and parse steady-state notifications into application packets. */
-    fun receive(incomingBytes: ByteArray): List<Packet> = decrypt(reader.feed(incomingBytes))
+    /**
+     * Reassemble and decrypt steady-state notifications into raw application-frame bytes,
+     * left for L3 to parse. Whether a device XOR-masks its payload (`Packet.fromBytes`'s
+     * `isXor`) is a per-device quirk the handler owns, so L2 stops at the decrypted bytes.
+     */
+    fun receiveRaw(incomingBytes: ByteArray): List<ByteArray> =
+        reader.feed(incomingBytes).map { AesCbc.decrypt(it, sessionKey, iv) }
+
+    /** Convenience: decrypt and parse into packets without device-specific XOR handling. */
+    fun receive(incomingBytes: ByteArray): List<Packet> =
+        receiveRaw(incomingBytes).mapNotNull { Packet.fromBytes(it) }
 
     /** Decrypt already-reassembled inner payloads into application packets. */
     fun decrypt(innerPayloads: List<ByteArray>): List<Packet> =
