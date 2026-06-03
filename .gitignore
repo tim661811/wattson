@@ -1,0 +1,30 @@
+# Gradle / build
+.gradle/
+build/
+captures/
+.cxx/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+
+# Local SDK config (machine-specific)
+local.properties
+
+# Signing keys / secrets (never commit)
+*.jks
+*.keystore
+secrets.properties
+keystore.properties
+
+# Reverse-engineering captures: raw BLE traffic may contain the account
+# User ID and device keys. Never commit raw captures. Only commit fixtures
+# that have been scrubbed of account identifiers, under a reviewed path.
+/captures-raw/
+*.btsnoop
+*.pcap
+*.pcapng
+
+# OS
+.DS_Store
+Thumbs.db
