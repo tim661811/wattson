@@ -58,6 +58,50 @@ class HandshakeTest {
     }
 
     @Test
+    fun recoversHeartbeatsBundledWithTheAuthSuccessNotification() {
+        // The device starts streaming immediately after auth, so a single BLE notification can
+        // carry the auth reply AND the first heartbeat frames. Those must not be dropped.
+        val handshake = Handshake(userId, serial)
+        val device = SimulatedDevice(LoginKey.bytes)
+        handshake.onReceive(device.keyExchangeResponse(handshake.start()))
+        handshake.onReceive(device.keyInfoResponse())
+        handshake.onReceive(device.authStatusResponse())
+
+        val heartbeatPayload = byteArrayOf(0x01, 0x02, 0x03)
+        val result = handshake.onReceive(device.authSuccessResponse() + device.heartbeat(heartbeatPayload))
+
+        assertTrue(result is HandshakeResult.Authenticated)
+        val pendingFrames = (result as HandshakeResult.Authenticated).pendingFrames
+        assertEquals(1, pendingFrames.size)
+        assertEquals(hexOf(heartbeatPayload), hexOf(Packet.fromBytes(pendingFrames[0])!!.payload))
+    }
+
+    @Test
+    fun continuesAPartialFrameAcrossTheAuthToSessionBoundary() {
+        // A heartbeat split across the MTU boundary can start in the auth-success notification
+        // and finish in the next one, which the app feeds to the Session. The frame buffer must
+        // carry over from the handshake to the session, not be stranded.
+        val handshake = Handshake(userId, serial)
+        val device = SimulatedDevice(LoginKey.bytes)
+        handshake.onReceive(device.keyExchangeResponse(handshake.start()))
+        handshake.onReceive(device.keyInfoResponse())
+        handshake.onReceive(device.authStatusResponse())
+
+        val heartbeatFrame = device.heartbeat(byteArrayOf(0x0A, 0x0B))
+        val splitAt = heartbeatFrame.size / 2
+        val result = handshake.onReceive(
+            device.authSuccessResponse() + heartbeatFrame.copyOfRange(0, splitAt),
+        )
+        assertTrue(result is HandshakeResult.Authenticated)
+
+        val session = (result as HandshakeResult.Authenticated).session
+        val packets = session.receive(heartbeatFrame.copyOfRange(splitAt, heartbeatFrame.size))
+
+        assertEquals(1, packets.size)
+        assertEquals("0a0b", hexOf(packets[0].payload))
+    }
+
+    @Test
     fun reportsFailureWhenTheDeviceRejectsAuth() {
         val handshake = Handshake(userId, serial)
         val device = SimulatedDevice(LoginKey.bytes)

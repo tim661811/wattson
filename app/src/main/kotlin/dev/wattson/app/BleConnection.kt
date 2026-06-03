@@ -41,10 +41,14 @@ class BleConnection(
         gatt = null
     }
 
-    /** Write one complete transport frame to the device. Requires [onReady] to have fired. */
-    fun write(frame: ByteArray) {
-        val activeGatt = gatt ?: return
-        val characteristic = writeCharacteristic ?: return
+    /**
+     * Write one complete transport frame to the device. Requires [onReady] to have fired.
+     * Returns false when the write could not even be issued, so the caller can surface
+     * the failure instead of silently stalling mid-handshake.
+     */
+    fun write(frame: ByteArray): Boolean {
+        val activeGatt = gatt ?: return false
+        val characteristic = writeCharacteristic ?: return false
         val writeType =
             if (characteristic.properties and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) {
                 BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
@@ -54,7 +58,9 @@ class BleConnection(
         val status = activeGatt.writeCharacteristic(characteristic, frame, writeType)
         if (status != BluetoothGatt.GATT_SUCCESS) {
             Log.w(TAG, "writeCharacteristic returned status $status")
+            return false
         }
+        return true
     }
 
     private val callback = object : android.bluetooth.BluetoothGattCallback() {

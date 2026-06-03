@@ -5,8 +5,18 @@ sealed interface HandshakeResult {
     /** Write [frame] to the device, then keep feeding notifications. */
     data class Send(val frame: ByteArray) : HandshakeResult
 
-    /** The handshake completed; use [session] for all steady-state traffic. */
-    data class Authenticated(val session: Session) : HandshakeResult
+    /**
+     * The handshake completed; use [session] for all steady-state traffic.
+     *
+     * [pendingFrames] are decrypted application-frame bytes that arrived bundled with
+     * the auth reply (the device starts streaming immediately after auth). They are
+     * deliberately unparsed: the caller applies the device-appropriate
+     * `Packet.fromBytes(.., isXor)` just like for [Session.receiveRaw] output.
+     */
+    data class Authenticated(
+        val session: Session,
+        val pendingFrames: List<ByteArray> = emptyList(),
+    ) : HandshakeResult
 
     /** The notification did not complete the current step; wait for more bytes. */
     data object NeedMoreData : HandshakeResult
@@ -39,6 +49,7 @@ class Handshake(
 
     private var step = Step.KEY_EXCHANGE
     private val reader = FrameReader()
+    private val pendingFrames = mutableListOf<ByteArray>()
     private lateinit var shared: SharedKeyMaterial
     private lateinit var session: Session
 
@@ -77,7 +88,8 @@ class Handshake(
         val decrypted = AesCbc.decrypt(payload.copyOfRange(1, payload.size), shared.key, shared.iv)
         val srand = decrypted.copyOfRange(0, 16)
         val seed = decrypted.copyOfRange(16, 18)
-        session = Session(SessionKey.derive(seed, srand, loginKey), shared.iv)
+        // Hand the session our reader so a frame split across the auth boundary reassembles.
+        session = Session(SessionKey.derive(seed, srand, loginKey), shared.iv, reader)
         step = Step.AUTH_STATUS
         return HandshakeResult.Send(session.encrypt(Packet(0x21, 0x35, 0x35, 0x89)))
     }
@@ -89,16 +101,26 @@ class Handshake(
     }
 
     private fun handleAuthResult(payloads: List<ByteArray>): HandshakeResult {
-        val authReply = session.decrypt(payloads)
-            .firstOrNull { it.src == 0x35 && it.cmdSet == 0x35 && it.cmdId == 0x86 }
-            ?: return HandshakeResult.NeedMoreData
-        if (!authReply.payload.contentEquals(byteArrayOf(0x00))) {
+        var authReplyPayload: ByteArray? = null
+        for (frame in session.decryptPayloads(payloads)) {
+            val packet = Packet.fromBytes(frame)
+            if (authReplyPayload == null && packet != null &&
+                packet.src == 0x35 && packet.cmdSet == 0x35 && packet.cmdId == 0x86
+            ) {
+                authReplyPayload = packet.payload
+            } else {
+                // Frames bundled with (or arriving before) the auth reply are kept for the caller.
+                pendingFrames += frame
+            }
+        }
+        val replyPayload = authReplyPayload ?: return HandshakeResult.NeedMoreData
+        if (!replyPayload.contentEquals(byteArrayOf(0x00))) {
             return HandshakeResult.Failed(
-                "auth rejected: " + authReply.payload.joinToString("") { "%02x".format(it) },
+                "auth rejected: " + replyPayload.joinToString("") { "%02x".format(it) },
             )
         }
         step = Step.DONE
-        return HandshakeResult.Authenticated(session)
+        return HandshakeResult.Authenticated(session, pendingFrames.toList())
     }
 
     private fun getKeyInfoFrame(): ByteArray =

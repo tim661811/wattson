@@ -109,7 +109,8 @@ private fun SpikeScreen(viewModel: WattsonViewModel = viewModel()) {
             Text("Decrypted frames", style = MaterialTheme.typography.titleMedium)
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .weight(1f) // take the remaining height, not the full parent height
                     .verticalScroll(rememberScrollState()),
             ) {
                 uiState.packetLog.forEach { line ->

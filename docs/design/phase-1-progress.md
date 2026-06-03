@@ -6,7 +6,7 @@ Branch: `phase-1` (not merged)
 ## Done — L2 protocol layer (verified)
 
 The highest-risk piece is ported and unit-tested on the JVM, no device needed:
-`./gradlew :protocol:test` → 29/29 green.
+`./gradlew :protocol:test` → 31/31 green.
 
 - Gradle multi-module scaffold + wrapper (`:protocol` pure-Kotlin/JVM; `:app` Android).
 - `:protocol` (`dev.wattson.protocol`): `Crc`, `Packet`, `EncPacket`, `AesCbc`, `Auth`,
@@ -23,7 +23,10 @@ session key → getAuthStatus → auth) as a transport-agnostic state machine re
 `HandshakeResult`. `Session` encrypts outgoing packets and decrypts steady-state traffic.
 Proven offline by `HandshakeTest`: a `SimulatedDevice` plays the device half with the same
 primitives, so mutual-ECDH agreement, session-key derivation, and the auth payload are
-exercised end-to-end without hardware.
+exercised end-to-end without hardware. The auth-to-steady-state boundary is covered too:
+heartbeats bundled into the auth-success notification surface via
+`Authenticated.pendingFrames`, and the `FrameReader` buffer carries over from `Handshake`
+to `Session` so a frame split across that boundary reassembles.
 
 ## Done — Delta 3 battery-% decode (verified vs real captures)
 
