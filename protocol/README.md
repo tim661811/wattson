@@ -14,7 +14,10 @@ on the JVM (`./gradlew :protocol:test`) without a device. Ported from
 | `EncPacket.kt` | Outer transport frame (prefix `0x5A5A`) + AES-CBC payload |
 | `SessionCrypto.kt` | `AesCbc` (shared/session crypto) and `Auth` (MD5(userId+serial) payload) |
 | `SessionKey.kt` | `LoginKey` (bundled 64KB table) + `SessionKey.derive` |
-| `EcdhSession.kt` | Ephemeral ECDH on SECP160r1 → shared key + IV |
+| `EcdhSession.kt` | Ephemeral ECDH on SECP160r1 -> shared key + IV |
+| `FrameReader.kt` | Reassembles the 0x5A5A transport stream into per-frame inner payloads (CRC-checked) |
+| `Handshake.kt` | The handshake state machine + `HandshakeResult` (transport-agnostic) |
+| `Session.kt` | Authenticated session: encrypt outgoing packets, decrypt steady-state traffic |
 
 ## Handshake (the sequence these pieces implement)
 
@@ -37,8 +40,20 @@ frame byte-for-byte) and against independent Python reference vectors (`SessionK
 the ECDH symmetry property. Decryption of live heartbeats and end-to-end auth are verified
 on-device (Phase 1 app), since the session keys are ephemeral and cannot be replayed offline.
 
+## The handshake state machine
+
+`Handshake` runs the sequence above as a pure state machine with no BLE dependency:
+`start()` returns the key-exchange frame to write; each device notification is fed to
+`onReceive(bytes)`, which returns a `HandshakeResult` (`Send` the next frame, `Authenticated`
+with a ready `Session`, `NeedMoreData`, or `Failed`). L1 only has to write bytes and forward
+notifications. It is proven end-to-end offline by `HandshakeTest`, which drives the full
+sequence against a `SimulatedDevice` that plays the device half with the same primitives, so
+the mutual-ECDH key agreement, session-key derivation, and auth payload are all exercised
+without hardware. On-device the same machine gets its first real-firmware proof in the app.
+
 ## Not yet here (next steps)
 
-- The handshake **state machine** wiring these steps over a transport interface (L1).
 - **Reading decode**: turning a decrypted Delta 3 / Alternator heartbeat `Packet` into named
   readings (battery %, watts, time-to-full) — needs the device protobuf field map.
+- The steady-state listener (RTC handshake replies, per-packet acks) that keeps the device
+  streaming after auth. `Session` already does the encrypt/decrypt; the dispatch is L3/L4.
