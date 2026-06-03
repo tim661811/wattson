@@ -4,11 +4,12 @@
   EcoFlow BLE handshake from both devices, with no manual setup.
 
 .DESCRIPTION
-  Ensures a real Python (installs via scoop/winget if only the Store stub is
-  present), clones/updates ef-ble-reverse, builds its venv, generates the login
-  key, then runs phase0_capture.py to scan + capture every EcoFlow device. All
-  output (raw logs, summary, gitignored secrets) is written straight into the
-  WSL repo's tools/phase0/captures-raw/ so the agent can scrub it in WSL.
+  Ensures a Python 3.10-3.12 interpreter (upstream ef-ble-reverse pins
+  bleak==0.22.2, which requires Python <3.13, so a newer Python like 3.14 will
+  NOT work), clones/updates ef-ble-reverse, builds its venv with that 3.12,
+  generates the login key, then runs phase0_capture.py to scan + capture every
+  EcoFlow device. All output (raw logs, summary, gitignored secrets) is written
+  straight into the WSL repo's tools/phase0/captures-raw/.
 
   Run from Windows PowerShell:
     powershell -ExecutionPolicy Bypass -File "\\wsl.localhost\Ubuntu\home\tim\wattson\tools\phase0\windows\Invoke-Phase0Capture.ps1"
@@ -25,39 +26,54 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-function Get-RealPython {
-    # The Microsoft Store python.exe alias prints nothing; only accept an
-    # interpreter that actually runs code.
-    $candidates = @("$env:USERPROFILE\scoop\shims\python.exe", "python", "py")
-    foreach ($candidate in $candidates) {
-        if (-not (Get-Command $candidate -ErrorAction SilentlyContinue)) { continue }
-        try {
-            if ((& $candidate -c "print('ok')" 2>$null) -eq "ok") { return $candidate }
-        } catch { }
+# Returns @{ Exe = <path-or-'py'>; Args = @(...) } for a usable Python 3.10-3.12,
+# or $null. ef-ble-reverse's bleak==0.22.2 pin needs Python <3.13.
+function Find-CompatiblePython {
+    $directPaths = @(
+        "$env:USERPROFILE\scoop\apps\python312\current\python.exe",
+        "$env:USERPROFILE\scoop\apps\python311\current\python.exe",
+        "$env:USERPROFILE\scoop\apps\python310\current\python.exe",
+        "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe",
+        "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe",
+        "$env:LOCALAPPDATA\Programs\Python\Python310\python.exe"
+    )
+    foreach ($path in $directPaths) {
+        if (Test-Path $path) { return @{ Exe = $path; Args = @() } }
+    }
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        foreach ($version in @("3.12", "3.11", "3.10")) {
+            try {
+                if ((& py "-$version" -c "print('ok')" 2>$null) -eq "ok") {
+                    return @{ Exe = "py"; Args = @("-$version") }
+                }
+            } catch { }
+        }
     }
     return $null
 }
 
 Write-Host "== Wattson Phase 0 one-shot capture ==" -ForegroundColor Cyan
 
-# 1. Ensure a real Python interpreter.
-$Py = Get-RealPython
-if (-not $Py) {
-    Write-Host "No real Python found (Store stub only). Installing..." -ForegroundColor Yellow
-    if (Get-Command scoop -ErrorAction SilentlyContinue) {
-        scoop install python
-    } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
+# 1. Ensure a Python 3.10-3.12 interpreter for the venv.
+$python = Find-CompatiblePython
+if (-not $python) {
+    Write-Host "No Python 3.10-3.12 found (bleak needs <3.13). Installing 3.12..." -ForegroundColor Yellow
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
         winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements
+    } elseif (Get-Command scoop -ErrorAction SilentlyContinue) {
+        scoop bucket add versions 2>$null
+        scoop install python312
     } else {
-        throw "No scoop or winget available. Install Python 3.11+ manually and re-run."
+        throw "No winget or scoop available. Install Python 3.12 manually and re-run."
     }
     $env:Path = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
-    $Py = Get-RealPython
-    if (-not $Py) { throw "Python still not usable after install. Open a NEW terminal and re-run." }
+    $python = Find-CompatiblePython
+    if (-not $python) { throw "Python 3.12 still not found after install. Open a NEW terminal and re-run." }
 }
-Write-Host ("Python: " + (& $Py --version))
+$pythonVersion = & $python.Exe @($python.Args) --version
+Write-Host "Build Python: $pythonVersion"
 
-# 2. User ID (prompted, not stored on the command line unless you passed -UserId).
+# 2. User ID (prompted unless passed via -UserId).
 if (-not $UserId) { $UserId = Read-Host "Paste your EcoFlow User ID" }
 
 # 3. Clone or update ef-ble-reverse on the local Windows disk.
@@ -71,11 +87,22 @@ if (Test-Path (Join-Path $RepoDir ".git")) {
     git clone $RepoUrl $RepoDir
 }
 
-# 4. Build the venv and install upstream deps (bleak + protobuf).
-$VenvPython = Join-Path $RepoDir ".venv\Scripts\python.exe"
-if (-not (Test-Path $VenvPython)) { & $Py -m venv (Join-Path $RepoDir ".venv") }
+# 4. Build the venv with the 3.12 interpreter, rebuilding if an existing venv is
+#    the wrong Python version (e.g. a previous 3.14 run).
+$VenvDir = Join-Path $RepoDir ".venv"
+$VenvPython = Join-Path $VenvDir "Scripts\python.exe"
+$venvIsCompatible = $false
+if (Test-Path $VenvPython) {
+    $tooNew = & $VenvPython -c "import sys; print(sys.version_info[:2] >= (3, 13))" 2>$null
+    if ($tooNew -eq "False") { $venvIsCompatible = $true }
+}
+if (-not $venvIsCompatible) {
+    if (Test-Path $VenvDir) { Write-Host "Removing incompatible venv..."; Remove-Item -Recurse -Force $VenvDir }
+    & $python.Exe @($python.Args) -m venv $VenvDir
+}
 & $VenvPython -m pip install --quiet --upgrade pip
 & $VenvPython -m pip install --quiet -r (Join-Path $RepoDir "requirements.txt")
+Write-Host ("venv Python: " + (& $VenvPython --version))
 
 # 5. Generate the device-auth login key.
 Push-Location $RepoDir
