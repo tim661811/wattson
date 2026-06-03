@@ -43,6 +43,8 @@ class WattsonService : LifecycleService() {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
         )
         if (fleetCoordinator == null) {
+            // lifecycleScope must stay a main-thread scope: the coordinators rely on it
+            // for single-thread confinement of all BLE state transitions.
             fleetCoordinator = FleetCoordinator(this, userId, application.stateStore, lifecycleScope).also { it.start() }
             lifecycleScope.launch {
                 application.stateStore.devices.collect { devices ->
