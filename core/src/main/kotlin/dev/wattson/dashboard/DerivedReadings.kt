@@ -7,6 +7,7 @@ import dev.wattson.handler.Reading
  * Providers receive the flattened "deviceId:readingKey" map and return new
  * entries in the "derived:<key>" namespace; the UI binds them like any other
  * reading. A provider whose inputs are absent returns an empty map.
+ * Input keys use the same `"deviceId:readingKey"` space the device handlers produce.
  */
 interface DerivedReadingProvider {
     val providerId: String
@@ -36,7 +37,9 @@ object DerivedReadingRegistry {
     /**
      * The input map plus every provider's derived entries. Providers are applied in
      * registration order over the accumulated map, so later providers may build on
-     * earlier providers' outputs.
+     * earlier providers' outputs. A provider must not emit a key that a raw reading
+     * or another provider already owns: the merge is last-wins, so a collision
+     * silently overwrites the earlier value.
      */
     fun applyAll(readingsByKey: Map<String, Reading>): Map<String, Reading> =
         providers.fold(readingsByKey) { accumulated, provider -> accumulated + provider.derive(accumulated) }

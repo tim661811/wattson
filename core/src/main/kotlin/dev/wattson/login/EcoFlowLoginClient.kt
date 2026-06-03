@@ -23,7 +23,12 @@ sealed interface LoginResult {
  *
  * [postJson] performs one HTTPS POST and returns the response body; it is
  * injected so the protocol logic is JVM-testable and the Android side only
- * supplies a thin HttpURLConnection implementation.
+ * supplies a thin HttpURLConnection implementation. Contract: the function
+ * must return the response body for error statuses too (read the error
+ * stream on non-2xx), because EcoFlow sends its rejection reasons, like
+ * "Password error", as a JSON body on error responses. The HTTP status code
+ * deliberately does not cross this boundary in v1; classification is
+ * body-only.
  */
 class EcoFlowLoginClient(
     private val postJson: (url: String, body: String) -> String,
@@ -64,6 +69,9 @@ class EcoFlowLoginClient(
         }
 
         fun parseLoginResponse(responseText: String): LoginResult {
+            // Two catches on purpose: parseToJsonElement throws SerializationException on
+            // malformed JSON, and .jsonObject throws IllegalArgumentException when the
+            // response parses to a non-object (e.g. a bare string).
             val root = try {
                 Json.parseToJsonElement(responseText).jsonObject
             } catch (parseError: SerializationException) {

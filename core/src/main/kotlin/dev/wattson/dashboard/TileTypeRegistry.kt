@@ -33,9 +33,17 @@ object TileTypeRegistry {
         when {
             descriptor == null -> listOf("unknown tile type '${tile.type}'")
             tile.boundReadingKeys.size !in descriptor.boundReadingCount -> listOf(
-                "tile '${tile.type}' binds ${tile.boundReadingKeys.size} readings, expects ${descriptor.boundReadingCount}",
+                "tile '${tile.type}' binds ${tile.boundReadingKeys.size} readings, " +
+                    "expects ${describeExpectedCount(descriptor.boundReadingCount)}",
             )
             else -> emptyList()
         }
     }
+
+    private fun describeExpectedCount(boundReadingCount: IntRange): String =
+        if (boundReadingCount.first == boundReadingCount.last) {
+            "exactly ${boundReadingCount.first}"
+        } else {
+            "${boundReadingCount.first} to ${boundReadingCount.last}"
+        }
 }

@@ -69,4 +69,14 @@ class EcoFlowLoginClientTest {
 
         assertTrue(client.login("tim@example.com", "hunter2") is LoginResult.Failure)
     }
+
+    @Test
+    fun reportsAMissingUserIdWhenTheResponseShapeIsUnrecognized() {
+        // Valid JSON, no userId, no message: e.g. EcoFlow restructures the success envelope.
+        val client = EcoFlowLoginClient { _, _ -> """{"data":{"account":{}}}""" }
+
+        val result = client.login("tim@example.com", "hunter2")
+
+        assertEquals(LoginResult.Failure("Login response carried no userId"), result)
+    }
 }

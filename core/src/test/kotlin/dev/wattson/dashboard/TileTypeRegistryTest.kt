@@ -37,6 +37,9 @@ class TileTypeRegistryTest {
     fun reportsWrongBindingCounts() {
         val dashboard = Dashboard(name = "Bad", tiles = listOf(Tile("number", emptyList())))
 
-        assertEquals(1, TileTypeRegistry.validate(dashboard).size)
+        val problems = TileTypeRegistry.validate(dashboard)
+
+        assertEquals(1, problems.size)
+        assertEquals("tile 'number' binds 0 readings, expects exactly 1", problems.single())
     }
 }

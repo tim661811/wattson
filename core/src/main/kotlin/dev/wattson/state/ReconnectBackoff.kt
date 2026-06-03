@@ -13,6 +13,7 @@ class ReconnectBackoff(
 
     fun nextDelayMillis(): Long {
         val delayMillis = (initialDelayMillis shl attempt).coerceAtMost(maxDelayMillis)
+        // Stop advancing once capped so attempt cannot grow into shl overflow territory.
         if (delayMillis < maxDelayMillis) attempt += 1
         return delayMillis
     }

@@ -8,7 +8,12 @@ import java.util.Locale
  * phone; dashboard values use a decimal point everywhere.
  */
 object ReadingFormat {
-    /** Above this many minutes the device is reporting "effectively never". */
+    /**
+     * Any value at or above 99 hours renders as "99+ h". That collapses the device's
+     * huge "not applicable" sentinel (e.g. 143999 minutes) and a genuinely enormous
+     * runtime into one string on purpose: for portable power gear both mean
+     * "effectively never" to the user.
+     */
     private const val MINUTES_CAP = 99 * 60
 
     fun value(rawValue: Double): String =
