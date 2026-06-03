@@ -6,26 +6,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TimeSyncTest {
-    private fun loadFixture(name: String): ByteArray {
-        val hex = TimeSyncTest::class.java
-            .getResourceAsStream("/protocol/alternator/$name")!!
-            .use { it.readBytes() }
-            .toString(Charsets.US_ASCII)
-            .filter { !it.isWhitespace() }
-        return hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-    }
-
     @Test
     fun recognizesTheRealCapturedTimeRequest() {
         // payload-0003 is the Alternator's actual time request from the Phase 0 capture.
-        val packet = Packet.fromBytes(loadFixture("payload-0003.hex"))!!
+        val packet = Packet.fromBytes(ProtocolFixtures.load("alternator", "payload-0003.hex"))!!
 
         assertTrue(TimeSync.isTimeRequest(packet))
     }
 
     @Test
     fun doesNotMistakeAHeartbeatForATimeRequest() {
-        val heartbeat = Packet.fromBytes(loadFixture("payload-0005.hex"))!!
+        val heartbeat = Packet.fromBytes(ProtocolFixtures.load("alternator", "payload-0005.hex"))!!
 
         assertTrue(!TimeSync.isTimeRequest(heartbeat))
     }
@@ -76,5 +67,13 @@ class TimeSyncTest {
 
         assertEquals(0x53, packet.cmdId)
         assertEquals(0x35, packet.dst)
+    }
+
+    @Test
+    fun replyPacketsCarriesAllThreeTimePacketsInReferenceOrder() {
+        // The ha-ef-ble reference sends utc, then rtcRespond, then rtcCheck; keep that order.
+        val packets = TimeSync.replyPackets(epochSeconds = 1_700_000_000L, timezoneOffsetHours = 2.0)
+
+        assertEquals(listOf(0x55, 0x52, 0x53), packets.map { it.cmdId })
     }
 }

@@ -1,19 +1,11 @@
 package dev.wattson.handler
 
+import dev.wattson.protocol.ProtocolFixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AlternatorChargerHandlerTest {
-    private fun loadFixture(name: String): ByteArray {
-        val hex = AlternatorChargerHandlerTest::class.java
-            .getResourceAsStream("/protocol/alternator/$name")!!
-            .use { it.readBytes() }
-            .toString(Charsets.US_ASCII)
-            .filter { !it.isWhitespace() }
-        return hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-    }
-
     private val handler = AlternatorChargerHandler()
 
     @Test
@@ -28,7 +20,7 @@ class AlternatorChargerHandlerTest {
     fun decodesAFullRealHeartbeat() {
         // Real Alternator Charger heartbeat captured in Phase 0. Unlike the Delta 3,
         // one heartbeat carries every field (battery, charger, and car-battery blocks).
-        val readings = handler.parse(loadFixture("payload-0005.hex")).associateBy { it.key }
+        val readings = handler.parse(ProtocolFixtures.load("alternator", "payload-0005.hex")).associateBy { it.key }
 
         assertEquals(99.0, readings.getValue("battery_soc").value, 0.01)
         assertEquals("%", readings.getValue("battery_soc").unit)
@@ -46,6 +38,6 @@ class AlternatorChargerHandlerTest {
     @Test
     fun ignoresNonHeartbeatFrames() {
         // payload-0001 is a real captured auth-status frame (src 0x35), not telemetry.
-        assertTrue(handler.parse(loadFixture("payload-0001.hex")).isEmpty())
+        assertTrue(handler.parse(ProtocolFixtures.load("alternator", "payload-0001.hex")).isEmpty())
     }
 }

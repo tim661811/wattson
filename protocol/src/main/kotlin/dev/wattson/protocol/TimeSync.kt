@@ -25,7 +25,11 @@ object TimeSync {
         rtcCheckPacket(epochSeconds, timezoneOffsetHours),
     )
 
-    /** UTC time as a one-field protobuf (utc_sys SysUTCSync { sys_utc_time = 1 }). */
+    /**
+     * UTC time as a one-field protobuf (utc_sys SysUTCSync { sys_utc_time = 1 }).
+     * Version 0x13 on purpose: this is the one time packet the reference sends at
+     * version 19; the two RTC packets below are version 3.
+     */
     fun utcTimePacket(epochSeconds: Long): Packet = Packet(
         src = 0x21,
         dst = 0x0B,
@@ -57,6 +61,8 @@ object TimeSync {
 
     private fun rtcPayload(epochSeconds: Long, timezoneOffsetHours: Double): ByteArray {
         // Matches the Python reference: tz_maj = int(offset), tz_min = int((offset - tz_maj) * 100).
+        // The epoch is deliberately truncated to its low 32 bits: the wire field is a uint32
+        // (good until 2106), so do not "fix" this into a 64-bit field the device would reject.
         val timezoneMajor = timezoneOffsetHours.toInt()
         val timezoneMinor = ((timezoneOffsetHours - timezoneMajor) * 100).toInt()
         val output = ByteArrayOutputStream()
