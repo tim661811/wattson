@@ -27,8 +27,10 @@ import kotlinx.coroutines.launch
  * time requests, and reconnect with backoff when the link drops. All state goes
  * through the [DeviceFleetStateStore]; this class holds no UI-visible state.
  *
- * BLE callbacks arrive on binder threads; the volatile session/handshake
- * references follow the same pattern the Phase 1 spike proved on-device.
+ * All mutable state is confined to the main thread: every BLE callback hops onto
+ * [scope] (a main-thread scope) before touching coordinator state, so
+ * connect/teardown/reconnect transitions are serialized and cannot race each
+ * other. The hop preserves per-device callback order (one queue).
  */
 class DeviceCoordinator(
     private val context: Context,
@@ -39,10 +41,10 @@ class DeviceCoordinator(
     private val stateStore: DeviceFleetStateStore,
     private val scope: CoroutineScope,
 ) {
-    @Volatile private var handshake: Handshake? = null
-    @Volatile private var session: Session? = null
-    @Volatile private var connection: BleConnection? = null
-    @Volatile private var stopped = false
+    private var handshake: Handshake? = null
+    private var session: Session? = null
+    private var connection: BleConnection? = null
+    private var stopped = false
     private val backoff = ReconnectBackoff()
     private var reconnectJob: Job? = null
 
@@ -67,9 +69,11 @@ class DeviceCoordinator(
         connection = BleConnection(
             context = context,
             device = device,
-            onReady = ::onTransportReady,
-            onNotify = ::onNotify,
-            onClosed = ::onClosed,
+            // GATT callbacks arrive on binder threads; hop to the main-thread scope so
+            // every coordinator state transition is serialized on one thread.
+            onReady = { scope.launch { onTransportReady() } },
+            onNotify = { notificationBytes -> scope.launch { onNotify(notificationBytes) } },
+            onClosed = { reason -> scope.launch { onClosed(reason) } },
         ).also { it.connect() }
     }
 
@@ -80,6 +84,7 @@ class DeviceCoordinator(
     }
 
     private fun onNotify(bytes: ByteArray) {
+        if (stopped) return
         val activeSession = session
         if (activeSession != null) {
             // A corrupted frame must not kill the link: drop it and keep streaming.
@@ -115,8 +120,9 @@ class DeviceCoordinator(
         if (frames.isEmpty()) return
         stateStore.onReadings(serial, frames.flatMap(handler::parse))
         // The device may ask the host for the time after auth (the Alternator does);
-        // ha-ef-ble answers with three time packets, so we do too. Detection reads
-        // routing fields only, so the XOR-masked-payload quirk doesn't matter here.
+        // ha-ef-ble answers with three time packets, so we do too. The plain fromBytes
+        // here is safe despite per-device XOR quirks: a genuine time request has an
+        // EMPTY payload (nothing to unmask), and isTimeRequest checks exactly that.
         if (frames.mapNotNull { Packet.fromBytes(it) }.any(TimeSync::isTimeRequest)) {
             replyWithTime()
         }
@@ -142,7 +148,11 @@ class DeviceCoordinator(
     }
 
     private fun onClosed(reason: String) {
-        // Release the GATT client even on device-initiated disconnects, or it leaks across retries.
+        // Release the GATT client even on device-initiated disconnects, or it leaks across
+        // retries. BluetoothGatt.close() does not deliver onConnectionStateChange, so the
+        // explicit close() calls in the failure paths cannot re-enter this method; only
+        // real disconnects land here. Do not "simplify" close() to disconnect(): that
+        // would re-enter and double-schedule the reconnect.
         connection?.close()
         connection = null
         session = null
@@ -152,7 +162,7 @@ class DeviceCoordinator(
     }
 
     private fun scheduleReconnect() {
-        if (stopped || reconnectJob?.isActive == true) return
+        if (stopped || reconnectJob?.isActive == true) return // main-confined, so this check-then-act cannot race
         reconnectJob = scope.launch {
             delay(backoff.nextDelayMillis())
             if (!stopped) connect(ConnectionPhase.RECONNECTING)

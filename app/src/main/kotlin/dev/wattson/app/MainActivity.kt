@@ -57,6 +57,9 @@ private fun FleetStatusScreen(application: WattsonApplication) {
     val devices by application.stateStore.devices.collectAsState()
     var userId by remember { mutableStateOf(application.userIdStore.load() ?: "") }
 
+    // All-or-nothing on purpose for this temporary screen: a denied notification
+    // permission also blocks the start, even though the service could legally run
+    // with an invisible notification. The real onboarding flow refines this.
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
