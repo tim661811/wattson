@@ -8,6 +8,7 @@ package dev.wattson.handler
 object DeviceHandlerRegistry {
     private val handlers: List<DeviceHandler> = listOf(
         Delta3PlusHandler(),
+        AlternatorChargerHandler(),
     )
 
     fun handlerFor(serial: String): DeviceHandler? = handlers.firstOrNull { it.matches(serial) }

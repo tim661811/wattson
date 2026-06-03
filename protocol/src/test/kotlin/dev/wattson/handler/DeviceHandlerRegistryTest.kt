@@ -14,6 +14,11 @@ class DeviceHandlerRegistryTest {
     }
 
     @Test
+    fun resolvesTheAlternatorChargerBySerialPrefix() {
+        assertEquals("alternator-charger", DeviceHandlerRegistry.handlerFor("DC01ZEB4ZEAL0001")?.deviceId)
+    }
+
+    @Test
     fun returnsNullForAnUnknownSerial() {
         assertNull(DeviceHandlerRegistry.handlerFor("X999UNKNOWN00001"))
     }
