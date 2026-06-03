@@ -34,8 +34,9 @@ Thumbs.db
 __pycache__/
 *.pyc
 
-# ef-ble-reverse device-auth artifact; never commit
-login_key.bin
+# Note: protocol/src/main/resources/login_key.bin IS committed on purpose — it is
+# a static, public, non-account-specific lookup table from ef-ble-reverse (Apache-2.0),
+# not a secret. (The per-account secret is the User ID, which is never committed.)
 
 # Raw connect.py captures may contain the User ID, serials, and MACs.
 # Only scrubbed fixtures under tests/fixtures/protocol/ are committed.

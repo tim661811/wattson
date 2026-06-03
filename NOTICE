@@ -1,0 +1,32 @@
+Wattson
+Copyright 2026 the Wattson authors
+
+This product includes a Kotlin port of the EcoFlow BLE "V2" protocol layer
+derived from:
+
+  rabits/ef-ble-reverse  (https://github.com/rabits/ef-ble-reverse)
+  Licensed under the Apache License, Version 2.0.
+
+  rabits/ha-ef-ble  (https://github.com/rabits/ha-ef-ble)
+  Licensed under the Apache License, Version 2.0.
+
+The derived portions are:
+  - the protocol module (module :protocol, package dev.wattson.protocol):
+    CRC framing, Packet / EncPacket, AES-CBC session crypto, ECDH (SECP160r1)
+    key exchange, session-key derivation, and the auth payload (from
+    ef-ble-reverse); and
+  - the Delta 3 Plus device handler (package dev.wattson.handler): the
+    DisplayPropertyUpload heartbeat routing and the pd335_sys protobuf field
+    numbers it reads (from ha-ef-ble). No protobuf schema files are copied; only
+    the field-number facts are used; and
+  - the bundled static lookup table protocol/src/main/resources/login_key.bin.
+
+login_key.bin is a static, public, non-account-specific constant (the same for
+every user) shipped by the upstream project; it is not a secret.
+
+A copy of the Apache License 2.0 is available at:
+  https://www.apache.org/licenses/LICENSE-2.0
+
+Wattson itself is licensed under the MIT License (see LICENSE). The portions
+derived from ef-ble-reverse and ha-ef-ble remain under the Apache License 2.0;
+this NOTICE is retained to satisfy Apache-2.0 attribution requirements.

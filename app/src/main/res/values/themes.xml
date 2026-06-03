@@ -1,0 +1,4 @@
+<resources>
+    <!-- A bare Material3 theme; Compose supplies the actual styling. -->
+    <style name="Theme.Wattson" parent="android:Theme.Material.NoActionBar" />
+</resources>
