@@ -34,6 +34,28 @@ def parse_payloads(log_text: str) -> list:
     return payloads
 
 
+def select_payloads(payloads: list, limit: int) -> list:
+    """Dedupe identical payloads (order-preserving) and, if over `limit`, keep the
+    first few (setup/handshake frames) plus an evenly-spaced sample of the rest so
+    telemetry variation over time is represented. limit <= 0 keeps all unique."""
+    seen = set()
+    unique = []
+    for payload in payloads:
+        if payload not in seen:
+            seen.add(payload)
+            unique.append(payload)
+    if limit <= 0 or len(unique) <= limit:
+        return unique
+    head_count = min(5, limit)
+    kept = unique[:head_count]
+    remainder = unique[head_count:]
+    sample_slots = limit - head_count
+    step = len(remainder) / sample_slots
+    for slot in range(sample_slots):
+        kept.append(remainder[int(slot * step)])
+    return kept
+
+
 def redact_bytes(payload: bytes, secrets: list) -> bytes:
     """Replace each secret and any MAC address in payload with placeholders."""
     redacted = payload
@@ -56,6 +78,7 @@ def main() -> None:
     parser.add_argument("--firmware", required=True, help="Firmware version string.")
     parser.add_argument("--user-id", required=True, help="User ID to redact.")
     parser.add_argument("--serial", action="append", default=[], help="Serial to redact (repeatable).")
+    parser.add_argument("--limit", type=int, default=20, help="Max fixtures to keep (0 = all unique).")
     parser.add_argument(
         "--out",
         default="tests/fixtures/protocol",
@@ -65,7 +88,9 @@ def main() -> None:
 
     secrets = [arguments.user_id.encode()] + [serial.encode() for serial in arguments.serial]
     log_text = Path(arguments.raw).read_text(errors="replace")
-    redacted_payloads = scrub(log_text, secrets)
+    all_payloads = parse_payloads(log_text)
+    selected = select_payloads(all_payloads, arguments.limit)
+    redacted_payloads = [redact_bytes(payload, secrets) for payload in selected]
 
     out_dir = Path(arguments.out) / arguments.device
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -75,10 +100,11 @@ def main() -> None:
     manifest = {
         "device": arguments.device,
         "firmware": arguments.firmware,
-        "source": Path(arguments.raw).name,
+        "source": "ef-ble-reverse connect.py stdout (Phase 0 capture)",
         "payload_count": len(redacted_payloads),
+        "captured_total": len(all_payloads),
         "scrubbed": True,
-        "notes": "Real decrypted payloads; User ID, serials, and MACs redacted.",
+        "notes": "Real decrypted payloads (curated sample); User ID, serials, and MACs redacted.",
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Wrote {len(redacted_payloads)} fixtures to {out_dir}")

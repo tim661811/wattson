@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scrub_capture import parse_payloads, redact_bytes
+from scrub_capture import parse_payloads, redact_bytes, select_payloads
 
 
 class ParsePayloadsTests(unittest.TestCase):
@@ -31,6 +31,25 @@ class ParsePayloadsTests(unittest.TestCase):
 
     def test_returns_empty_when_no_payload_lines(self):
         self.assertEqual(parse_payloads("just\nlogging\nnoise\n"), [])
+
+
+class SelectPayloadsTests(unittest.TestCase):
+    def test_dedupes_identical_payloads_preserving_order(self):
+        payloads = [b"a", b"b", b"a", b"c", b"b"]
+        self.assertEqual(select_payloads(payloads, 0), [b"a", b"b", b"c"])
+
+    def test_keeps_all_unique_when_under_limit(self):
+        payloads = [b"a", b"b", b"c"]
+        self.assertEqual(select_payloads(payloads, 10), [b"a", b"b", b"c"])
+
+    def test_caps_to_limit_keeping_head_and_sampling_rest(self):
+        payloads = [bytes([n]) for n in range(100)]
+        result = select_payloads(payloads, 10)
+        self.assertEqual(len(result), 10)
+        # First 5 (setup frames) are always kept.
+        self.assertEqual(result[:5], [bytes([n]) for n in range(5)])
+        # No duplicates, order preserved.
+        self.assertEqual(len(set(result)), 10)
 
 
 class RedactBytesTests(unittest.TestCase):
