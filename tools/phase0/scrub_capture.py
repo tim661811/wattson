@@ -13,14 +13,14 @@ tools/phase0/captures-raw/ (gitignored). Only the scrubbed output under
 tests/fixtures/protocol/ is committed.
 """
 import argparse
-import ast
 import json
 import re
 from pathlib import Path
 
-# Matches the upstream print: ...decrypted payload: b'...'  (single or double
-# quoted). Confirm against the real log in Task 4 Step 5 before relying on it.
-PAYLOAD_LINE = re.compile(r"decrypted payload:\s*(b(['\"]).*?\2)\s*$")
+# connect.py logs each decrypted payload as a single-quoted hex string, e.g.:
+#   7C:2C:...: ParseEncPackets: decrypted payload: 'aa030200f4...'
+# Verified against real Delta 3 / Alternator captures (2026-06-03).
+PAYLOAD_LINE = re.compile(r"decrypted payload:\s*'([0-9a-fA-F]+)'")
 MAC_ADDRESS = re.compile(rb"(?i)(?:[0-9a-f]{2}:){5}[0-9a-f]{2}")
 
 
@@ -30,7 +30,7 @@ def parse_payloads(log_text: str) -> list:
     for line in log_text.splitlines():
         match = PAYLOAD_LINE.search(line)
         if match:
-            payloads.append(ast.literal_eval(match.group(1)))
+            payloads.append(bytes.fromhex(match.group(1)))
     return payloads
 
 

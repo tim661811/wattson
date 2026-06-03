@@ -8,14 +8,26 @@ from scrub_capture import parse_payloads, redact_bytes
 
 
 class ParsePayloadsTests(unittest.TestCase):
-    def test_extracts_bytes_from_repr_lines(self):
+    def test_extracts_bytes_from_hex_string_lines(self):
+        # Real connect.py format: a single-quoted hex string.
         log = (
             "some noise\n"
-            "ParseEncPackets: decrypted payload: b'\\x01\\x02ABC'\n"
+            "AA:BB:CC:11:22:33: ParseEncPackets: decrypted payload: 'aa030200f40e'\n"
             "more noise\n"
-            'ParseEncPackets: decrypted payload: b"\\x03zzz"\n'
+            "AA:BB:CC:44:55:66: ParseEncPackets: decrypted payload: 'DEADbeef'\n"
         )
-        self.assertEqual(parse_payloads(log), [b"\x01\x02ABC", b"\x03zzz"])
+        self.assertEqual(
+            parse_payloads(log),
+            [bytes.fromhex("aa030200f40e"), bytes.fromhex("deadbeef")],
+        )
+
+    def test_ignores_non_payload_hex_lines(self):
+        # "Sending:" and "ParseSimple:" lines also carry hex but are not payloads.
+        log = (
+            "AA:BB:CC:11:22:33: Sending: '5a5a00012c000100c6'\n"
+            "AA:BB:CC:11:22:33: ParseSimple: '5a5a00012d000100'\n"
+        )
+        self.assertEqual(parse_payloads(log), [])
 
     def test_returns_empty_when_no_payload_lines(self):
         self.assertEqual(parse_payloads("just\nlogging\nnoise\n"), [])
