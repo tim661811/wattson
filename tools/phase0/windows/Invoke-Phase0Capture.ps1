@@ -21,7 +21,7 @@ param(
     [string]$RepoUrl = "https://github.com/rabits/ef-ble-reverse.git",
     [string]$WorkDir = (Join-Path $env:USERPROFILE "wattson-phase0"),
     [string]$OutDir = "\\wsl.localhost\Ubuntu\home\tim\wattson\tools\phase0\captures-raw",
-    [double]$CaptureSeconds = 45
+    [double]$CaptureSeconds = 90
 )
 
 $ErrorActionPreference = "Stop"

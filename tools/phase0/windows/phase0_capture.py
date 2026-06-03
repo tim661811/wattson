@@ -22,6 +22,40 @@ from bleak import BleakScanner
 
 ECOFLOW_MANUFACTURER_ID = 0xB5B5
 PAYLOAD_MARKER = "decrypted payload"
+PATCH_MARKER = "Wattson Phase 0 patch"
+
+# connect.py only whitelists known SN prefixes; for unrecognized models (Delta 3
+# 'P351', Alternator 'DC01') it leaves the serial None and then crashes right
+# after auth (self._dev_sn.startswith / USER_ID + self._dev_sn). The handshake is
+# model-agnostic, so accepting the advertised SN lets auth complete and data
+# heartbeats flow. This is the exact upstream block we replace.
+PATCH_ORIGINAL = (
+    "        else:\n"
+    '            print("%s: Unknown SN: %s" % (self._address, sn))'
+)
+PATCH_REPLACEMENT = (
+    "        else:\n"
+    "            # Wattson Phase 0 patch: handshake/auth is model-agnostic, but\n"
+    "            # connect.py only whitelists known SN prefixes. Accept the\n"
+    "            # advertised SN for unknown models so auth proceeds instead of\n"
+    "            # crashing on a None serial.\n"
+    '            self._sn = sn.decode("ASCII")\n'
+    '            print("%s: Unknown SN (accepted by Wattson patch): %s" % (self._address, self._sn))'
+)
+
+
+def patch_connect_py(repo_dir: Path) -> None:
+    """Idempotently patch upstream connect.py to accept unknown SN prefixes."""
+    connect_path = repo_dir / "connect.py"
+    source = connect_path.read_text(encoding="utf-8")
+    if PATCH_MARKER in source:
+        print("connect.py already patched.")
+        return
+    if PATCH_ORIGINAL not in source:
+        print("WARNING: connect.py SN block not found; skipping patch (upstream format changed?)")
+        return
+    connect_path.write_text(source.replace(PATCH_ORIGINAL, PATCH_REPLACEMENT), encoding="utf-8")
+    print("Patched connect.py to accept unknown SN prefixes (Delta 3 / Alternator).")
 
 
 def sanitize(name: str) -> str:
@@ -73,12 +107,14 @@ def main() -> None:
     parser.add_argument("--out", required=True, help="Output dir (the WSL captures-raw path).")
     parser.add_argument("--user-id", required=True)
     parser.add_argument("--scan-seconds", type=float, default=10.0)
-    parser.add_argument("--capture-seconds", type=float, default=45.0)
+    parser.add_argument("--capture-seconds", type=float, default=90.0)
     arguments = parser.parse_args()
 
     repo_dir = Path(arguments.repo_dir)
     out_dir = Path(arguments.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    patch_connect_py(repo_dir)
 
     print(f"Scanning {arguments.scan_seconds:.0f}s for EcoFlow devices...")
     devices = asyncio.run(scan_ecoflow_devices(arguments.scan_seconds))
