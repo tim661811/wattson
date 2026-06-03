@@ -2,9 +2,12 @@ package dev.wattson.app
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import java.security.GeneralSecurityException
 import java.security.KeyStore
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -30,6 +33,14 @@ class UserIdStore(context: Context) {
             .apply()
     }
 
+    /**
+     * The stored User ID, or null when nothing is stored or decryption fails.
+     * When decryption can never succeed again (tampered ciphertext, or a key
+     * permanently invalidated by an OS restore to a new device) the stored value
+     * is also cleared, so onboarding runs again. Transient Keystore failures
+     * return null WITHOUT clearing: the next attempt may succeed and a wipe
+     * would force a needless re-login.
+     */
     fun load(): String? {
         val initializationVector = preferences.getString(KEY_INITIALIZATION_VECTOR, null) ?: return null
         val ciphertext = preferences.getString(KEY_CIPHERTEXT, null) ?: return null
@@ -41,10 +52,10 @@ class UserIdStore(context: Context) {
                 GCMParameterSpec(GCM_TAG_BITS, Base64.decode(initializationVector, Base64.NO_WRAP)),
             )
             cipher.doFinal(Base64.decode(ciphertext, Base64.NO_WRAP)).toString(Charsets.UTF_8)
-        } catch (decryptionError: java.security.GeneralSecurityException) {
-            // The keystore key was rotated/invalidated (e.g. OS restore to a new device);
-            // treat it as "not onboarded" so the user logs in again.
-            clear()
+        } catch (decryptionError: GeneralSecurityException) {
+            val unrecoverable = decryptionError is AEADBadTagException ||
+                decryptionError is KeyPermanentlyInvalidatedException
+            if (unrecoverable) clear()
             null
         }
     }
@@ -53,6 +64,12 @@ class UserIdStore(context: Context) {
         preferences.edit().remove(KEY_INITIALIZATION_VECTOR).remove(KEY_CIPHERTEXT).apply()
     }
 
+    /**
+     * No setUserAuthenticationRequired on purpose: the foreground service decrypts
+     * the User ID headlessly while driving with the screen off, and an auth-bound
+     * key would block that. StrongBox is also skipped (needs a per-device
+     * availability fallback for a low-sensitivity identifier).
+     */
     private fun keystoreKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
