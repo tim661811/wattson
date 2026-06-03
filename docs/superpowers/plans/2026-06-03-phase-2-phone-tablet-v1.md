@@ -2131,6 +2131,13 @@ Note: this task does not compile until `FleetCoordinator` exists, so Tasks 12 an
 
 The integration heart: scan -> registry match -> per-device connect/handshake/decode/reconnect, all reporting into the state store. Replaces `WattsonViewModel`. A temporary text-only `FleetStatusScreen` keeps the app usable on-device until the designed dashboard lands in Task 15.
 
+> **Implementation note (post-review):** the shipped code diverges from the listings below in one
+> deliberate way. Code review found a check-then-act race in `scheduleReconnect` reachable from BLE
+> binder threads, so all coordinator state is now main-thread-confined: every BLE callback and scan
+> result hops through `scope.launch` before touching state, the `@Volatile` annotations are gone, and
+> `FleetCoordinator` uses a plain `LinkedHashMap` plus a `stopped` flag instead of `ConcurrentHashMap`
+> with `computeIfAbsent`. See commits 0b4f0d5 and 65f2776 for the authoritative shape.
+
 **Files:**
 - Create: `app/src/main/kotlin/dev/wattson/app/DeviceCoordinator.kt`
 - Create: `app/src/main/kotlin/dev/wattson/app/FleetCoordinator.kt`
