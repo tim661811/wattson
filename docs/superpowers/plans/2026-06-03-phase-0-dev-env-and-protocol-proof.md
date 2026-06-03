@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **EXECUTED 2026-06-03 — outcome: handshake CONFIRMED on real firmware.** This plan was followed but the tooling evolved against real captures during execution (Windows needed Python 3.12 for bleak; `connect.py` needed an unknown-SN patch; the real payload format is a quoted hex string, not `b'...'`; the scrubber gained curation). The **committed files under `tools/phase0/` are authoritative** where the code blocks below have drifted. See `docs/design/phase-0-findings.md` for results.
+
 **Goal:** Prove the community-reverse-engineered EcoFlow BLE "V2" handshake works on Tim's real Delta 3 Plus and Alternator Charger firmware, capture real decrypted packets as scrubbed golden fixtures, and confirm the Android toolchain is ready, all before any Kotlin is written.
 
 **Architecture:** No app code in this phase. The existing Python `ef-ble-reverse` tooling runs on Tim's Windows laptop (its built-in Bluetooth via bleak's WinRT backend) to drive the live handshake and dump decrypted payloads. The agent works in WSL: it authors a tiny local login script (HTTPS, no BLE) and a fixture scrubber (pure data), and reads Tim's raw Windows-side captures through `/mnt/c/...` to produce committable, secret-free golden fixtures. Phase 0's findings (does the handshake work, what the readings look like, where time-to-full comes from) shape every later phase.
