@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.wattson.dashboard.ReadingFormat
@@ -36,6 +38,39 @@ import dev.wattson.state.DeviceState
 
 private val tileShape = RoundedCornerShape(18.dp)
 private val skeletonShape = RoundedCornerShape(6.dp)
+
+/**
+ * Type and spacing scale for the two form factors. Phone matches the phone
+ * design; Tablet scales the same tiles up for at-a-distance reading on a
+ * wall-mounted tablet (tablet design frame 01).
+ */
+data class TileScale(
+    val labelFontSize: TextUnit,
+    val labelLetterSpacing: TextUnit,
+    val valueFontSize: TextUnit,
+    val unitFontSize: TextUnit,
+    val statusFontSize: TextUnit,
+    val tilePadding: Dp,
+) {
+    companion object {
+        val Phone = TileScale(
+            labelFontSize = 10.sp,
+            labelLetterSpacing = 1.4.sp,
+            valueFontSize = 30.sp,
+            unitFontSize = 13.sp,
+            statusFontSize = 18.sp,
+            tilePadding = 14.dp,
+        )
+        val Tablet = TileScale(
+            labelFontSize = 13.sp,
+            labelLetterSpacing = 1.8.sp,
+            valueFontSize = 48.sp,
+            unitFontSize = 18.sp,
+            statusFontSize = 30.sp,
+            tilePadding = 22.dp,
+        )
+    }
+}
 
 /**
  * Renders a single dashboard tile dispatching on tile.type.
@@ -53,10 +88,11 @@ fun RenderTile(
     readingsByKey: Map<String, Reading>,
     deviceStateForTile: DeviceState?,
     modifier: Modifier = Modifier,
+    scale: TileScale = TileScale.Phone,
 ) {
     when (tile.type) {
-        "number" -> NumberTile(tile, readingsByKey, deviceStateForTile, modifier)
-        "status" -> StatusTile(tile, readingsByKey, deviceStateForTile, modifier)
+        "number" -> NumberTile(tile, readingsByKey, deviceStateForTile, modifier, scale)
+        "status" -> StatusTile(tile, readingsByKey, deviceStateForTile, modifier, scale)
         // Unknown type: render nothing so imported dashboards from future versions degrade
         // gracefully.
         else -> {}
@@ -75,6 +111,7 @@ private fun NumberTile(
     readingsByKey: Map<String, Reading>,
     deviceStateForTile: DeviceState?,
     modifier: Modifier = Modifier,
+    scale: TileScale = TileScale.Phone,
 ) {
     val colors = LocalWattsonColors.current
     val boundKey = tile.boundReadingKeys.firstOrNull() ?: return
@@ -88,10 +125,13 @@ private fun NumberTile(
             .clip(tileShape)
             .background(colors.surface1)
             .border(1.dp, colors.border, tileShape)
-            .padding(14.dp),
+            .padding(scale.tilePadding),
     ) {
         Column {
-            TileLabel(reading?.label ?: boundKey.substringAfter(":").replace('_', ' ').uppercase())
+            TileLabel(
+                text = reading?.label ?: boundKey.substringAfter(":").replace('_', ' ').uppercase(),
+                scale = scale,
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -109,7 +149,7 @@ private fun NumberTile(
                         style = TextStyle(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 30.sp,
+                            fontSize = scale.valueFontSize,
                             letterSpacing = (-0.02).sp,
                             color = valueColor,
                         ),
@@ -121,7 +161,7 @@ private fun NumberTile(
                             style = TextStyle(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Normal,
-                                fontSize = 13.sp,
+                                fontSize = scale.unitFontSize,
                                 color = colors.muted,
                             ),
                         )
@@ -142,6 +182,7 @@ private fun StatusTile(
     readingsByKey: Map<String, Reading>,
     deviceStateForTile: DeviceState?,
     modifier: Modifier = Modifier,
+    scale: TileScale = TileScale.Phone,
 ) {
     val colors = LocalWattsonColors.current
     val boundKey = tile.boundReadingKeys.firstOrNull() ?: return
@@ -155,10 +196,13 @@ private fun StatusTile(
             .clip(tileShape)
             .background(colors.surface1)
             .border(1.dp, colors.border, tileShape)
-            .padding(14.dp),
+            .padding(scale.tilePadding),
     ) {
         Column {
-            TileLabel(reading?.label ?: boundKey.substringAfter(":").replace('_', ' ').uppercase())
+            TileLabel(
+                text = reading?.label ?: boundKey.substringAfter(":").replace('_', ' ').uppercase(),
+                scale = scale,
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -172,7 +216,7 @@ private fun StatusTile(
                     style = TextStyle(
                         fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 18.sp,
+                        fontSize = scale.statusFontSize,
                         letterSpacing = (-0.005).sp,
                         color = stateColor,
                     ),
@@ -184,15 +228,15 @@ private fun StatusTile(
 
 /** Mono caps label for a tile, in muted color with wide letter spacing. */
 @Composable
-fun TileLabel(text: String) {
+fun TileLabel(text: String, scale: TileScale = TileScale.Phone) {
     val colors = LocalWattsonColors.current
     Text(
         text = text,
         style = TextStyle(
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Normal,
-            fontSize = 10.sp,
-            letterSpacing = 1.4.sp,
+            fontSize = scale.labelFontSize,
+            letterSpacing = scale.labelLetterSpacing,
             color = colors.muted,
         ),
     )

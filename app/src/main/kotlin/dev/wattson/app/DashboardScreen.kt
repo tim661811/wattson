@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.wattson.dashboard.DefaultDashboardGenerator
@@ -72,7 +74,7 @@ private val dashboardTileShape = RoundedCornerShape(18.dp)
  *   - Tile grid, or a scanning state when the fleet is empty
  */
 @Composable
-fun DashboardScreen(stateStore: DeviceFleetStateStore) {
+fun DashboardScreen(stateStore: DeviceFleetStateStore, expanded: Boolean = false) {
     val colors = LocalWattsonColors.current
     val devices by stateStore.devices.collectAsState()
 
@@ -99,6 +101,12 @@ fun DashboardScreen(stateStore: DeviceFleetStateStore) {
 
         if (devices.isEmpty()) {
             ScanningState()
+        } else if (expanded) {
+            ExpandedTileCanvas(
+                tiles = dashboard.tiles,
+                flatReadings = flatReadings,
+                devices = devices,
+            )
         } else {
             TileGrid(
                 tiles = dashboard.tiles,
@@ -337,15 +345,16 @@ private fun tileSpans2(tile: Tile): Boolean {
     return boundKey in setOf(KEY_BATTERY_SOC, KEY_NET_POWER, KEY_CHARGE_REMAINING, KEY_DISCHARGE_REMAINING)
 }
 
-@Composable
-private fun TileGrid(
+/**
+ * Only one of the two remaining-time tiles is shown, based on the net power sign
+ * (time-to-full while filling or unknown, time-to-empty while draining).
+ */
+private fun filterContextualRemainingTime(
     tiles: List<Tile>,
     flatReadings: Map<String, Reading>,
-    devices: Map<String, DeviceState>,
-) {
-    // Filter: only one of the two remaining-time tiles is shown, based on net power sign.
+): List<Tile> {
     val netPower = flatReadings[KEY_NET_POWER]?.value
-    val filteredTiles = tiles.filter { tile ->
+    return tiles.filter { tile ->
         val boundKey = tile.boundReadingKeys.firstOrNull() ?: return@filter true
         when (boundKey) {
             KEY_CHARGE_REMAINING -> netPower == null || netPower >= 0.0
@@ -353,6 +362,15 @@ private fun TileGrid(
             else -> true
         }
     }
+}
+
+@Composable
+private fun TileGrid(
+    tiles: List<Tile>,
+    flatReadings: Map<String, Reading>,
+    devices: Map<String, DeviceState>,
+) {
+    val filteredTiles = filterContextualRemainingTime(tiles, flatReadings)
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -392,6 +410,86 @@ private fun TileGrid(
 }
 
 // ---------------------------------------------------------------------------
+// Expanded canvas (tablet design frame 01: landscape wall dashboard)
+// ---------------------------------------------------------------------------
+
+/**
+ * The tablet composition: two macro columns per the tablet design (1.35fr / 1fr).
+ * The left pane carries the at-a-distance hero battery value with the alternator
+ * state and net power beneath it; the right pane stacks the secondary readings.
+ * Same tiles, same data flow as the phone grid; only layout and scale differ.
+ */
+@Composable
+private fun ExpandedTileCanvas(
+    tiles: List<Tile>,
+    flatReadings: Map<String, Reading>,
+    devices: Map<String, DeviceState>,
+) {
+    val filteredTiles = filterContextualRemainingTime(tiles, flatReadings)
+    val heroTile = filteredTiles.firstOrNull { it.boundReadingKeys.firstOrNull() == KEY_BATTERY_SOC }
+    val netPowerTile = filteredTiles.firstOrNull { it.boundReadingKeys.firstOrNull() == KEY_NET_POWER }
+    val statusTiles = filteredTiles.filter { it.type == "status" }
+    val secondaryTiles = filteredTiles.filter { tile ->
+        tile !== heroTile && tile !== netPowerTile && tile.type != "status"
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 22.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(
+            modifier = Modifier.weight(1.35f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            heroTile?.let { tile ->
+                HeroTile(
+                    tile = tile,
+                    flatReadings = flatReadings,
+                    deviceState = deviceForTile(tile, devices),
+                    scale = TileScale.Tablet,
+                    valueFontSize = 168.sp,
+                    unitFontSize = 40.sp,
+                    minHeight = 360.dp,
+                )
+            }
+            statusTiles.forEach { tile ->
+                RenderTile(
+                    tile = tile,
+                    readingsByKey = flatReadings,
+                    deviceStateForTile = deviceForTile(tile, devices),
+                    scale = TileScale.Tablet,
+                )
+            }
+            netPowerTile?.let { tile ->
+                NetPowerTile(
+                    tile = tile,
+                    flatReadings = flatReadings,
+                    deviceState = deviceForTile(tile, devices),
+                    scale = TileScale.Tablet,
+                    valueFontSize = 56.sp,
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            secondaryTiles.forEach { tile ->
+                RenderTile(
+                    tile = tile,
+                    readingsByKey = flatReadings,
+                    deviceStateForTile = deviceForTile(tile, devices),
+                    scale = TileScale.Tablet,
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Hero tile (battery SoC, span-2, large gradient presentation)
 // ---------------------------------------------------------------------------
 
@@ -400,6 +498,10 @@ private fun HeroTile(
     tile: Tile,
     flatReadings: Map<String, Reading>,
     deviceState: DeviceState?,
+    scale: TileScale = TileScale.Phone,
+    valueFontSize: TextUnit = 78.sp,
+    unitFontSize: TextUnit = 20.sp,
+    minHeight: Dp = 158.dp,
 ) {
     val colors = LocalWattsonColors.current
     val reading = flatReadings[KEY_BATTERY_SOC]
@@ -417,7 +519,7 @@ private fun HeroTile(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 158.dp)
+            .heightIn(min = minHeight)
             .clip(dashboardTileShape)
             .background(heroGradient)
             .border(1.dp, colors.border2, dashboardTileShape)
@@ -434,8 +536,8 @@ private fun HeroTile(
                     style = TextStyle(
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Normal,
-                        fontSize = 10.sp,
-                        letterSpacing = 1.4.sp,
+                        fontSize = scale.labelFontSize,
+                        letterSpacing = scale.labelLetterSpacing,
                         color = colors.muted,
                     ),
                 )
@@ -446,8 +548,8 @@ private fun HeroTile(
                         style = TextStyle(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Normal,
-                            fontSize = 10.sp,
-                            letterSpacing = 1.4.sp,
+                            fontSize = scale.labelFontSize,
+                            letterSpacing = scale.labelLetterSpacing,
                             color = colors.warning,
                         ),
                     )
@@ -466,7 +568,7 @@ private fun HeroTile(
                         style = TextStyle(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 78.sp,
+                            fontSize = valueFontSize,
                             letterSpacing = (-3.5).sp,
                             color = valueColor,
                         ),
@@ -478,7 +580,7 @@ private fun HeroTile(
                         style = TextStyle(
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Normal,
-                            fontSize = 20.sp,
+                            fontSize = unitFontSize,
                             color = colors.muted,
                         ),
                         modifier = Modifier.alignByBaseline(),
@@ -545,6 +647,8 @@ private fun NetPowerTile(
     tile: Tile,
     flatReadings: Map<String, Reading>,
     deviceState: DeviceState?,
+    scale: TileScale = TileScale.Phone,
+    valueFontSize: TextUnit = 38.sp,
 ) {
     val colors = LocalWattsonColors.current
     val reading = flatReadings[KEY_NET_POWER]
@@ -556,10 +660,10 @@ private fun NetPowerTile(
             .clip(dashboardTileShape)
             .background(colors.surface1)
             .border(1.dp, colors.border, dashboardTileShape)
-            .padding(14.dp),
+            .padding(scale.tilePadding),
     ) {
         Column {
-            TileLabel("NET POWER")
+            TileLabel("NET POWER", scale = scale)
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -572,7 +676,7 @@ private fun NetPowerTile(
                     style = TextStyle(
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 38.sp,
+                        fontSize = valueFontSize,
                         color = colors.subtle,
                     ),
                 )
@@ -595,7 +699,7 @@ private fun NetPowerTile(
                             style = TextStyle(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 38.sp,
+                                fontSize = valueFontSize,
                                 letterSpacing = (-0.02).sp,
                                 color = valueColor,
                             ),

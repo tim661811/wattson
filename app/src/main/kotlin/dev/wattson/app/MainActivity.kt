@@ -9,6 +9,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,13 +29,16 @@ private val REQUIRED_PERMISSIONS = arrayOf(
 )
 
 class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val application = application as WattsonApplication
         setContent {
+            val windowSizeClass = calculateWindowSizeClass(this)
+            val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
             WattsonTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    WattsonNavigation(application)
+                    WattsonNavigation(application, isExpanded)
                 }
             }
         }
@@ -40,7 +46,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun WattsonNavigation(application: WattsonApplication) {
+private fun WattsonNavigation(application: WattsonApplication, isExpanded: Boolean) {
     val context = LocalContext.current
     var onboarded by remember { mutableStateOf(application.userIdStore.load() != null) }
 
@@ -65,7 +71,7 @@ private fun WattsonNavigation(application: WattsonApplication) {
         // Covers both the relaunch of an already-onboarded app and the moment
         // onboarding completes (the state flip recomposes into this branch).
         LaunchedEffect(Unit) { startServiceWithPermissions() }
-        DashboardScreen(application.stateStore)
+        DashboardScreen(application.stateStore, expanded = isExpanded)
     } else {
         OnboardingScreen(
             userIdStore = application.userIdStore,
