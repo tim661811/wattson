@@ -59,8 +59,10 @@ private fun WattsonNavigation(application: WattsonApplication, isExpanded: Boole
     // as one set, so the grant is requested as one set too.
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { grants ->
-        if (grants.values.all { it }) WattsonService.start(context)
+    ) { _ ->
+        // Result intentionally unused: dismissing the system dialog resumes the
+        // activity, and the ON_RESUME observer below re-checks and starts the
+        // service. One start path, not two.
     }
 
     fun allPermissionsGranted(): Boolean = REQUIRED_PERMISSIONS.all { permission ->
