@@ -418,6 +418,11 @@ private fun TileGrid(
  * The left pane carries the at-a-distance hero battery value with the alternator
  * state and net power beneath it; the right pane stacks the secondary readings.
  * Same tiles, same data flow as the phone grid; only layout and scale differ.
+ *
+ * Deliberately not scrollable: "expanded" here means the wall-mounted camper
+ * tablet the design targets, where everything must be visible at once. A
+ * smaller expanded-width device (an unfolded foldable) may clip the bottom
+ * tile; that trade-off is accepted for v1.
  */
 @Composable
 private fun ExpandedTileCanvas(
