@@ -210,6 +210,137 @@
     .sk--v-lg { width: 160px; height: 56px; }
     .sk--unit { width: 22px; height: 13px; }
     .sk--state { width: 120px; height: 16px; }
+    .sk--sw { width: 44px; height: 26px; border-radius: 99px; }
+
+    /* Phone-scale toggle */
+    .dash .tile--toggle .tile-foot { margin-top: 8px; gap: 10px; }
+    .dash .tile--toggle .toggle-state { font-size: 17px; }
+    .dash .tile--toggle .m3-switch { width: 44px; height: 26px; }
+    .dash .tile--toggle .m3-switch .thumb { left: 5px; width: 12px; height: 12px; }
+    .dash .tile--toggle .m3-switch.is-on .thumb { left: calc(100% - 5px - 20px); width: 20px; height: 20px; }
+
+    /* ---- Alternator tile with Start action ---- */
+    .tile--action {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto auto;
+      column-gap: 14px;
+      row-gap: 6px;
+      align-items: start;
+    }
+    .tile--action .tile-label { grid-column: 1 / -1; }
+    .tile--action .tile-state {
+      align-self: center;
+      color: var(--muted);
+    }
+    .start-btn {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 16px 0 14px;
+      border-radius: var(--r-full);
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 0;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 13.5px;
+      letter-spacing: -0.005em;
+      cursor: pointer;
+      box-shadow: 0 0 0 0 oklch(72% 0.14 230 / 0);
+    }
+    .start-btn .ic-play {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: oklch(12% 0.05 240 / 0.16);
+      display: grid; place-items: center;
+    }
+    .start-btn .ic-play svg {
+      width: 9px; height: 9px;
+      fill: currentColor;
+      stroke: none;
+    }
+
+    /* ---- Bottom sheet (Material 3 modal sheet) ---- */
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: oklch(0% 0 0 / 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 5;
+    }
+    .bottomsheet {
+      position: absolute;
+      left: 8px; right: 8px;
+      bottom: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      border-radius: 26px;
+      padding: 8px 18px 18px;
+      z-index: 6;
+      box-shadow: 0 -10px 28px -14px rgba(0,0,0,0.6);
+    }
+    .bottomsheet .handle {
+      width: 36px; height: 4px;
+      border-radius: 99px;
+      background: var(--border-2);
+      margin: 0 auto 14px;
+    }
+    .bottomsheet h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+    .bottomsheet p {
+      margin: 8px 0 18px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .bottomsheet .actions {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 8px;
+    }
+    .bottomsheet .btn {
+      width: 100%;
+      height: 44px;
+      border-radius: var(--r-full);
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .bottomsheet .btn--primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .bottomsheet .btn--primary svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
+    .bottomsheet .btn--ghost {
+      background: transparent;
+      color: var(--fg);
+      height: 40px;
+    }
+    .bottomsheet .footnote {
+      margin: 12px 0 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--subtle);
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -218,7 +349,7 @@
       <div>
         <span class="crumb">Wattson · 02 / 03 · Phone live monitoring</span>
         <h1>Glanceable power data. Updates every second or two.</h1>
-        <p>Four states across one continuous screen: happy path, a device discovered but tiles still loading, both devices reconnecting after another app stole the channel, and the cold-start scanning view.</p>
+        <p>Six states across one continuous screen, all with the new power-flow toggle row — alternator charger, Delta 3 Plus USB ports, Delta 3 Plus AC ports. Happy path · loading skeleton · reconnecting with the "another app holding the link" hint · cold-start scanning · alternator idle with the toggle off · confirm bottom sheet for engaging the alternator (USB / AC toggle instantly, no sheet).</p>
       </div>
       <div class="stage-meta">
         <div><b>Android · Material 3</b></div>
@@ -226,7 +357,7 @@
       </div>
     </header>
 
-    <section class="frames" style="grid-template-columns: repeat(4, max-content);">
+    <section class="frames" style="grid-template-columns: repeat(6, max-content);">
 
       <!-- ============================================================
            FRAME 1 — Happy path
@@ -288,10 +419,29 @@
                   </div>
                 </div>
 
-                <!-- Alt status -->
-                <div class="tile span-2">
+                <!-- Alt toggle (on) -->
+                <div class="tile tile--toggle is-on span-2">
                   <div class="tile-label">Alternator charger</div>
-                  <div class="tile-state">Battery maintenance</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">Battery maintenance</span>
+                    <div class="m3-switch is-on" role="switch" aria-checked="true" aria-label="Alternator charging"><span class="thumb"></span></div>
+                  </div>
+                </div>
+
+                <!-- Delta 3 Plus port toggles -->
+                <div class="tile tile--toggle is-on">
+                  <div class="tile-label">USB ports</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">On</span>
+                    <div class="m3-switch is-on" role="switch" aria-checked="true" aria-label="USB output"><span class="thumb"></span></div>
+                  </div>
+                </div>
+                <div class="tile tile--toggle is-on">
+                  <div class="tile-label">AC ports</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">On</span>
+                    <div class="m3-switch is-on" role="switch" aria-checked="true" aria-label="AC output"><span class="thumb"></span></div>
+                  </div>
                 </div>
 
                 <!-- In / Out -->
@@ -402,9 +552,27 @@
                   </div>
                 </div>
 
-                <div class="tile span-2">
+                <div class="tile tile--toggle span-2">
                   <div class="tile-label">Alternator charger</div>
-                  <div class="tile-state"><span class="skeleton sk sk--state">Battery maintenance</span></div>
+                  <div class="tile-foot">
+                    <span class="skeleton sk sk--state">Battery maintenance</span>
+                    <span class="skeleton sk sk--sw">switch</span>
+                  </div>
+                </div>
+
+                <div class="tile tile--toggle">
+                  <div class="tile-label">USB ports</div>
+                  <div class="tile-foot">
+                    <span class="skeleton sk" style="width: 40px; height: 16px;">On</span>
+                    <span class="skeleton sk sk--sw">switch</span>
+                  </div>
+                </div>
+                <div class="tile tile--toggle">
+                  <div class="tile-label">AC ports</div>
+                  <div class="tile-foot">
+                    <span class="skeleton sk" style="width: 40px; height: 16px;">On</span>
+                    <span class="skeleton sk sk--sw">switch</span>
+                  </div>
                 </div>
 
                 <div class="tile">
@@ -528,9 +696,28 @@
                 </div>
 
                 <!-- Alternator still live -->
-                <div class="tile span-2">
+                <div class="tile tile--toggle is-on span-2">
                   <div class="tile-label">Alternator charger</div>
-                  <div class="tile-state">Charging</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">Charging</span>
+                    <div class="m3-switch is-on" role="switch" aria-checked="true"><span class="thumb"></span></div>
+                  </div>
+                </div>
+
+                <!-- Port toggles bound to Delta 3 Plus → last known, dimmed -->
+                <div class="tile tile--toggle is-on tile--dim">
+                  <div class="tile-label">USB ports <span class="tag mono" style="color: var(--warning);">LAST</span></div>
+                  <div class="tile-foot">
+                    <span class="toggle-state" style="color: var(--subtle);">On</span>
+                    <div class="m3-switch is-on" aria-disabled="true" style="opacity: 0.55;"><span class="thumb"></span></div>
+                  </div>
+                </div>
+                <div class="tile tile--toggle is-on tile--dim">
+                  <div class="tile-label">AC ports <span class="tag mono" style="color: var(--warning);">LAST</span></div>
+                  <div class="tile-foot">
+                    <span class="toggle-state" style="color: var(--subtle);">On</span>
+                    <div class="m3-switch is-on" aria-disabled="true" style="opacity: 0.55;"><span class="thumb"></span></div>
+                  </div>
                 </div>
 
                 <div class="tile tile--dim">
@@ -647,6 +834,252 @@
 
             </div>
             <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 5 — Alternator idle · Start charging available
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">05</span> Idle · start charging</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>14:22</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+
+              <div class="app-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+                <span class="meta">14:22 · 0.4h on</span>
+              </div>
+
+              <div class="conn-rail" style="padding-left: 14px; padding-right: 14px;">
+                <span class="chip chip--ok">
+                  <span class="dot"></span>
+                  <span class="label">Delta 3 Plus</span>
+                  <span class="state">Connected</span>
+                </span>
+                <span class="chip chip--ok">
+                  <span class="dot"></span>
+                  <span class="label">Alt. Charger</span>
+                  <span class="state">Connected</span>
+                </span>
+              </div>
+
+              <div class="dash">
+                <!-- Hero -->
+                <div class="tile tile--hero span-2">
+                  <div class="tile-label">Delta 3 Plus · battery <span class="tag mono">SoC</span></div>
+                  <div class="tile-value">
+                    <span class="v">64.0</span>
+                    <span class="u">%</span>
+                  </div>
+                  <span class="tile-cap" style="color: var(--muted);">
+                    <span class="glyph" style="background: var(--muted); box-shadow: none;"></span>
+                    Not charging
+                  </span>
+                </div>
+
+                <!-- Net power, draining -->
+                <div class="tile tile--net span-2">
+                  <div class="tile-label">Net power <span class="tag mono">battery flow</span></div>
+                  <div class="tile-value">
+                    <span class="v" style="color: var(--negative);">−42</span>
+                    <span class="u">W</span>
+                    <span class="sign-tag sign-tag--out" style="background: oklch(40% 0.10 50 / 0.35); color: var(--negative); margin-left: 8px; padding: 3px 8px; border-radius: 99px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em;">DRAINING</span>
+                  </div>
+                </div>
+
+                <!-- Alt toggle (off, Idle) -->
+                <div class="tile tile--toggle is-off span-2">
+                  <div class="tile-label">Alternator charger</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">Idle</span>
+                    <div class="m3-switch" role="switch" aria-checked="false" aria-label="Alternator charging"><span class="thumb"></span></div>
+                  </div>
+                </div>
+
+                <!-- Delta 3 Plus port toggles — USB off, AC on (fridge) -->
+                <div class="tile tile--toggle is-off">
+                  <div class="tile-label">USB ports</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">Off</span>
+                    <div class="m3-switch" role="switch" aria-checked="false" aria-label="USB output"><span class="thumb"></span></div>
+                  </div>
+                </div>
+                <div class="tile tile--toggle is-on">
+                  <div class="tile-label">AC ports</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">On</span>
+                    <div class="m3-switch is-on" role="switch" aria-checked="true" aria-label="AC output"><span class="thumb"></span></div>
+                  </div>
+                </div>
+
+                <!-- In / Out -->
+                <div class="tile">
+                  <div class="tile-label">Input</div>
+                  <div class="tile-value">
+                    <span class="v">0</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Output</div>
+                  <div class="tile-value">
+                    <span class="v">42</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+
+                <!-- Alt DC + Car V -->
+                <div class="tile">
+                  <div class="tile-label">Alt. DC power</div>
+                  <div class="tile-value">
+                    <span class="v">0</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Car battery</div>
+                  <div class="tile-value">
+                    <span class="v">12.4</span>
+                    <span class="u">V</span>
+                  </div>
+                </div>
+
+                <!-- Time to empty -->
+                <div class="tile span-2">
+                  <div class="tile-label">Time to empty <span class="tag mono">@ −42 W</span></div>
+                  <div class="tile-value">
+                    <span class="v">12 h 40 min</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 6 — Confirm bottom sheet open
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">06</span> Confirm · bottom sheet</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>14:22</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+
+              <div class="app-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+                <span class="meta">14:22 · 0.4h on</span>
+              </div>
+
+              <div class="conn-rail" style="padding-left: 14px; padding-right: 14px;">
+                <span class="chip chip--ok">
+                  <span class="dot"></span>
+                  <span class="label">Delta 3 Plus</span>
+                  <span class="state">Connected</span>
+                </span>
+                <span class="chip chip--ok">
+                  <span class="dot"></span>
+                  <span class="label">Alt. Charger</span>
+                  <span class="state">Connected</span>
+                </span>
+              </div>
+
+              <div class="dash">
+                <div class="tile tile--hero span-2">
+                  <div class="tile-label">Delta 3 Plus · battery <span class="tag mono">SoC</span></div>
+                  <div class="tile-value">
+                    <span class="v">64.0</span>
+                    <span class="u">%</span>
+                  </div>
+                  <span class="tile-cap" style="color: var(--muted);">
+                    <span class="glyph" style="background: var(--muted); box-shadow: none;"></span>
+                    Not charging
+                  </span>
+                </div>
+                <div class="tile tile--net span-2">
+                  <div class="tile-label">Net power <span class="tag mono">battery flow</span></div>
+                  <div class="tile-value">
+                    <span class="v" style="color: var(--negative);">−42</span>
+                    <span class="u">W</span>
+                  </div>
+                </div>
+                <div class="tile tile--toggle is-off span-2">
+                  <div class="tile-label">Alternator charger</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">Idle</span>
+                    <div class="m3-switch" role="switch" aria-checked="false"><span class="thumb"></span></div>
+                  </div>
+                </div>
+                <div class="tile tile--toggle is-off">
+                  <div class="tile-label">USB ports</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">Off</span>
+                    <div class="m3-switch" role="switch" aria-checked="false"><span class="thumb"></span></div>
+                  </div>
+                </div>
+                <div class="tile tile--toggle is-on">
+                  <div class="tile-label">AC ports</div>
+                  <div class="tile-foot">
+                    <span class="toggle-state">On</span>
+                    <div class="m3-switch is-on" role="switch" aria-checked="true"><span class="thumb"></span></div>
+                  </div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Input</div>
+                  <div class="tile-value"><span class="v">0</span><span class="u">W</span></div>
+                </div>
+                <div class="tile">
+                  <div class="tile-label">Output</div>
+                  <div class="tile-value"><span class="v">42</span><span class="u">W</span></div>
+                </div>
+              </div>
+
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+
+            <!-- Scrim + bottom sheet -->
+            <div class="scrim" aria-hidden="true"></div>
+            <div class="bottomsheet" role="dialog" aria-modal="true" aria-labelledby="bs-title">
+              <div class="handle" aria-hidden="true"></div>
+              <h3 id="bs-title">Start charging Delta 3 Plus from the alternator?</h3>
+              <p>Engages the alternator charger to draw from the <b>car battery</b> while the engine is running. Stops automatically when the Delta 3 Plus is full.</p>
+              <div class="actions">
+                <button class="btn btn--primary" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+                  Start charging
+                </button>
+                <button class="btn btn--ghost" type="button">Cancel</button>
+              </div>
+              <p class="footnote">Alternator confirms · USB &amp; AC toggle immediately</p>
+            </div>
           </div>
         </div>
       </div>

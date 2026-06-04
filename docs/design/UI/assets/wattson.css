@@ -734,3 +734,80 @@ a { color: inherit; }
 .subtle { color: var(--subtle); }
 .mono { font-family: var(--font-mono); }
 .center { text-align: center; }
+
+/* ---------- Material 3 toggle switch ---------- */
+.m3-switch {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  border: 2px solid var(--border-2);
+  flex-shrink: 0;
+  transition: background 180ms ease, border-color 180ms ease;
+  cursor: pointer;
+}
+.m3-switch .thumb {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  transform: translateY(-50%);
+  transition: left 180ms ease, width 180ms ease, height 180ms ease, background 180ms ease;
+}
+.m3-switch.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.m3-switch.is-on .thumb {
+  left: calc(100% - 6px - 24px);
+  width: 24px;
+  height: 24px;
+  background: var(--accent-ink);
+}
+.m3-switch.is-busy .thumb {
+  animation: thumb-pulse 1.1s ease-in-out infinite;
+}
+@keyframes thumb-pulse {
+  0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
+  50%      { opacity: 0.45; transform: translateY(-50%) scale(0.78); }
+}
+
+/* Tablet-scale switch */
+.m3-switch--lg {
+  width: 86px; height: 50px;
+  border-width: 3px;
+}
+.m3-switch--lg .thumb {
+  left: 9px;
+  width: 26px; height: 26px;
+}
+.m3-switch--lg.is-on .thumb {
+  left: calc(100% - 9px - 38px);
+  width: 38px; height: 38px;
+}
+
+/* ---------- Toggle tile (state word + switch) ---------- */
+.tile--toggle .tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.tile--toggle .toggle-state {
+  font-family: var(--font-body);
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--fg-strong);
+  letter-spacing: -0.005em;
+  line-height: 1.1;
+}
+.tile--toggle.is-off .toggle-state { color: var(--muted); }
+.tile--toggle.is-busy .toggle-state {
+  color: var(--accent);
+  font-style: italic;
+}

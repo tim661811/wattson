@@ -91,9 +91,12 @@
 
     .screens {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 22px;
       margin-bottom: 80px;
+    }
+    @media (min-width: 1100px) {
+      .screens { grid-template-columns: repeat(4, 1fr); }
     }
     .screen-card {
       position: relative;
@@ -330,6 +333,80 @@
     }
     .mini-tablet .mtt > div .v span { font-size: 7px; color: var(--muted); }
 
+    /* Mini Android Auto preview */
+    .mini-car {
+      width: 240px; height: 138px;
+      border-radius: 8px;
+      padding: 4px;
+      background: linear-gradient(160deg, oklch(20% 0.005 240), oklch(6% 0.003 240));
+      box-shadow: 0 0 0 1px oklch(35% 0.01 240 / 0.4) inset, 0 14px 30px -10px rgba(0,0,0,0.5);
+    }
+    .mini-car .mcs {
+      width: 100%; height: 100%;
+      background: #131313;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .mini-car .mch {
+      flex: 0 0 16px;
+      display: flex; align-items: center; gap: 4px;
+      padding: 0 8px;
+      border-bottom: 1px solid #2a2a2a;
+      font-size: 7px;
+      color: #fff;
+      font-weight: 500;
+    }
+    .mini-car .mch .ml {
+      width: 8px; height: 8px;
+      border-radius: 3px;
+      background: linear-gradient(135deg, var(--accent), oklch(58% 0.16 250));
+      color: var(--accent-ink);
+      font-family: var(--font-mono);
+      font-size: 5px;
+      font-weight: 700;
+      display: grid; place-items: center;
+    }
+    .mini-car .mcg {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: 1px;
+      background: #2a2a2a;
+    }
+    .mini-car .mcc {
+      background: #131313;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 2px;
+    }
+    .mini-car .mcc .ico {
+      width: 12px; height: 12px;
+      color: #fff;
+      display: grid; place-items: center;
+    }
+    .mini-car .mcc .ico svg {
+      width: 12px; height: 12px;
+      stroke: currentColor; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .mini-car .mcc .pv {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 8px;
+      font-weight: 500;
+      color: #fff;
+      letter-spacing: -0.01em;
+      line-height: 1;
+    }
+    .mini-car .mcc.pos .pv { color: oklch(72% 0.18 150); }
+    .mini-car .mcc.charging .ico { color: oklch(72% 0.18 150); }
+
     .screen-card .meta {
       padding: 20px 22px 22px;
       display: flex;
@@ -438,9 +515,9 @@
 
     <div class="hero-block">
       <div>
-        <h1>Three Android surfaces. One promise: log in once, then the cloud goes away.</h1>
+        <h1>Four Android surfaces. One promise: log in once, then the cloud goes away.</h1>
         <p class="lede">
-          Wattson reads EcoFlow portable-power gear over Bluetooth in a camper. It touches the internet exactly once — to fetch the EcoFlow User ID — then never again. These three files cover the entire UI surface: the one-time onboarding, the live phone dashboard, and the wall-mounted tablet companion.
+          Wattson reads EcoFlow portable-power gear over Bluetooth in a camper. It touches the internet exactly once — to fetch the EcoFlow User ID — then never again. Three surfaces ship in Phase 2 — the one-time onboarding, the live phone dashboard, the wall-mounted tablet — plus a Phase-N Android Auto pane sketched ahead so today's foreground-service decisions stay coherent.
         </p>
       </div>
       <aside class="promise">
@@ -479,7 +556,7 @@
           </div>
         </div>
         <div class="meta">
-          <span class="num">01 / 03 · Onboarding</span>
+          <span class="num">01 / 04 · Onboarding</span>
           <h3>Onboarding & login</h3>
           <p>The only screen that touches the internet. Default, busy, error, User ID fallback, and final notification permission — five frames covering the full one-time path.</p>
           <span class="open">Open file →</span>
@@ -509,9 +586,9 @@
           </div>
         </div>
         <div class="meta">
-          <span class="num">02 / 03 · Phone</span>
+          <span class="num">02 / 04 · Phone</span>
           <h3>Live monitoring · phone</h3>
-          <p>The screen the user lives on. Four states: happy path, skeleton-loading, reconnecting with the "another app holding the link" hint, and the cold-start scanning view.</p>
+          <p>The screen the user lives on. Six states with the power-flow toggle row — alternator charger, Delta 3 Plus USB ports, Delta 3 Plus AC ports — across happy path, skeleton-loading, reconnecting with the "another app holding the link" hint, cold-start scanning, alternator-idle, and the confirm bottom sheet (alternator only — USB &amp; AC toggle instantly).</p>
           <span class="open">Open file →</span>
         </div>
       </a>
@@ -536,9 +613,53 @@
           </div>
         </div>
         <div class="meta">
-          <span class="num">03 / 03 · Tablet</span>
+          <span class="num">03 / 04 · Tablet</span>
           <h3>Wall-mount · 14.6&Prime; tablet</h3>
-          <p>Tab S11 Ultra in landscape, mounted permanently on a camper wall. Hero battery percentage at 296 px so it's findable from across the camper in half a second.</p>
+          <p>Tab S11 Ultra in landscape, mounted permanently on a camper wall. Hero battery percentage at 296 px so it's findable from across the camper in half a second. Three wall-readable toggles — alternator charger, USB ports, AC ports — share one row; alternator engagement opens a Material 3 confirm dialog.</p>
+          <span class="open">Open file →</span>
+        </div>
+      </a>
+
+      <a class="screen-card" href="android-auto.html">
+        <div class="preview">
+          <div class="preview-stage">
+            <div class="mini-car">
+              <div class="mcs">
+                <div class="mch"><span class="ml">W</span>Wattson</div>
+                <div class="mcg">
+                  <div class="mcc">
+                    <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="1.5"/><path d="M19 10.5v3"/></svg></span>
+                    <span class="pv">98 %</span>
+                  </div>
+                  <div class="mcc charging">
+                    <span class="ico"><svg viewBox="0 0 24 24"><path d="M13 2L5 13h5l-1 9 8-11h-5z" fill="currentColor" stroke="none"/></svg></span>
+                    <span class="pv">Charging</span>
+                  </div>
+                  <div class="mcc charging">
+                    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12c2-6 6-6 8 0s6 6 8 0"/></svg></span>
+                    <span class="pv">On</span>
+                  </div>
+                  <div class="mcc pos">
+                    <span class="ico"><svg viewBox="0 0 24 24"><path d="M7 9l3-3 3 3M10 6v12"/></svg></span>
+                    <span class="pv">+245 W</span>
+                  </div>
+                  <div class="mcc">
+                    <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span>
+                    <span class="pv">3h 20m</span>
+                  </div>
+                  <div class="mcc">
+                    <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="1.5"/><path d="M7 8V6M17 8V6"/></svg></span>
+                    <span class="pv">12.6 V</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="meta">
+          <span class="num">04 / 04 · Phase N · Android Auto</span>
+          <h3>Car-screen pane</h3>
+          <p>Sketched ahead. Six cells in GridTemplate — battery, alternator toggle, AC ports toggle, net flow, time, car battery V — with cell rationale, disconnected-state copy, and two driver-grade actions: tap the alternator or AC cell to flip its state via a MessageTemplate confirm. USB toggle stays on the phone &amp; tablet (not driving-critical).</p>
           <span class="open">Open file →</span>
         </div>
       </a>
@@ -568,6 +689,22 @@
         <div class="item">
           <h4>Posture</h4>
           <p>Calm utility instrument. No shadows beyond a subtle inset, generous Material 3 radii (20–28 px), hairline borders. Nothing on screen moves except the values themselves.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="system" style="margin-top: 56px;">
+      <h2>Power-flow toggles</h2>
+      <div class="grid">
+        <div class="item" style="grid-column: 1 / -1;">
+          <h4>Three toggles, one mental model</h4>
+          <p>Reading is everywhere — writing is three switches. The same Material 3 toggle component governs all three flows: the alternator charger (Idle &harr; Charging / Maintenance / Reverse), the Delta 3 Plus USB ports (Off &harr; On), and the Delta 3 Plus AC ports (Off &harr; On). Same affordance, same on / off vocabulary, friction calibrated to consequence.</p>
+          <ul style="margin: 14px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; line-height: 1.6;">
+            <li><b style="color: var(--fg); font-weight: 500;">Alternator charger</b> — confirms before flipping (it draws from the car battery while the engine runs). Bottom sheet on phone, M3 dialog on tablet, <span class="mono">MessageTemplate</span> on Android Auto. Same copy: "Start charging Delta 3 Plus from the alternator?"</li>
+            <li><b style="color: var(--fg); font-weight: 500;">USB ports</b> — toggles instantly on phone &amp; tablet, no confirm. Not exposed on Android Auto (not driving-critical).</li>
+            <li><b style="color: var(--fg); font-weight: 500;">AC ports</b> — toggles instantly on phone &amp; tablet, confirms on Android Auto. The Glacier fridge runs on AC while driving; flipping it off mid-drive deserves a "Turn AC off?" prompt on the head unit, not on the wall tablet next to the user.</li>
+          </ul>
+          <p style="margin-top: 14px; font-size: 13.5px;">The switch position is the source of truth. Tap-to-flip works in both directions on every surface: <b style="color: var(--fg);">on</b> &harr; <b style="color: var(--fg);">off</b>, <b style="color: var(--fg);">Idle</b> &harr; <b style="color: var(--fg);">Charging</b>. While the alternator self-promotes to Maintenance or Reverse, the toggle stays on — the user enabled the flow; EcoFlow's logic picks the mode.</p>
         </div>
       </div>
     </section>

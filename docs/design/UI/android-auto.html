@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wattson · Android Auto screen</title>
+  <link rel="stylesheet" href="assets/wattson.css" />
+  <style>
+    .stage { padding-top: 56px; }
+    .stage-head { max-width: 1700px; }
+    .stage-head .meta-tags {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .stage-head .meta-tags .tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: var(--r-full);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+    }
+
+    /* ---- Spec layout ---- */
+    .spec-grid {
+      max-width: 1700px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 48px;
+      align-items: start;
+    }
+    @media (max-width: 1200px) {
+      .spec-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ---- Car-display approximation ---- */
+    .car {
+      position: relative;
+      width: 100%;
+      max-width: 1080px;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      background: linear-gradient(155deg, oklch(20% 0.005 240), oklch(6% 0.003 240));
+      padding: 14px;
+      box-shadow:
+        0 0 0 1px oklch(35% 0.01 240 / 0.6) inset,
+        0 0 0 2px #000 inset,
+        0 30px 60px -20px rgba(0, 0, 0, 0.6),
+        0 12px 28px -12px rgba(0, 0, 0, 0.5);
+      margin-bottom: 14px;
+    }
+    .car-screen {
+      width: 100%;
+      height: 100%;
+      background: #131313;          /* AA dark default */
+      color: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+    .car-status {
+      flex: 0 0 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 16px 0;
+      color: #cccccc;
+      font-size: 12px;
+    }
+    .car-status .right {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-feature-settings: 'tnum';
+    }
+    .car-status .signal {
+      display: inline-flex; align-items: end; gap: 2px;
+    }
+    .car-status .signal span {
+      width: 3px;
+      background: currentColor;
+      border-radius: 1px;
+    }
+    .car-status .signal span:nth-child(1) { height: 4px; }
+    .car-status .signal span:nth-child(2) { height: 7px; }
+    .car-status .signal span:nth-child(3) { height: 10px; }
+    .car-status .signal span:nth-child(4) { height: 13px; opacity: 0.4; }
+
+    .aa-header {
+      flex: 0 0 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+    .aa-header .l {
+      display: inline-flex; align-items: center; gap: 14px;
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.005em;
+    }
+    .aa-header .applogo {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, oklch(72% 0.14 230), oklch(58% 0.16 250));
+      color: oklch(12% 0.05 240);
+      display: grid; place-items: center;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .aa-header .r {
+      display: inline-flex; gap: 12px; color: #888;
+    }
+    .aa-header .r .ico {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+    }
+    .aa-header .r svg {
+      width: 18px; height: 18px;
+      stroke: currentColor; fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    .aa-grid {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: 1px;
+      background: #2a2a2a;
+    }
+    .aa-cell {
+      background: #131313;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 12px;
+      gap: 8px;
+      text-align: center;
+      position: relative;
+    }
+    .aa-cell:hover { background: #1c1c1c; }
+    .aa-cell .ic {
+      width: 56px; height: 56px;
+      display: grid; place-items: center;
+      color: #ffffff;
+    }
+    .aa-cell .ic svg {
+      width: 48px; height: 48px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .aa-cell .primary {
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      font-feature-settings: 'tnum';
+      line-height: 1.05;
+      color: #ffffff;
+    }
+    .aa-cell .secondary {
+      font-size: 14px;
+      color: #aaaaaa;
+      line-height: 1.2;
+    }
+    .aa-cell.is-charging .ic { color: oklch(72% 0.18 150); }
+    .aa-cell.is-positive .primary { color: oklch(72% 0.18 150); }
+    .aa-cell.is-negative .primary { color: oklch(74% 0.18 50); }
+
+    /* Disconnected variants */
+    .aa-cell.is-empty .ic { color: #555; }
+    .aa-cell.is-empty .primary {
+      color: #555;
+      font-feature-settings: 'tnum';
+    }
+    .aa-cell.is-empty .secondary { color: #777; font-style: italic; }
+
+    /* ---- Cell-number ribbon (only for the spec mock) ---- */
+    .car--annotated .aa-cell::before {
+      content: attr(data-n);
+      position: absolute;
+      top: 8px; left: 10px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: oklch(72% 0.14 230);
+      font-weight: 500;
+    }
+
+    .car-caption {
+      max-width: 1080px;
+      margin: 0 auto 56px;
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--subtle);
+    }
+    .car-caption b { color: var(--fg); font-weight: 500; }
+    .car-caption .state {
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .car-caption .state::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    }
+
+    /* ---- Right-column cell rationale ---- */
+    .cell-cards {
+      display: flex; flex-direction: column; gap: 12px;
+      position: sticky; top: 32px;
+    }
+    .cell-cards .head {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .cell-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+    }
+    .cell-card .n {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      font-weight: 500;
+      padding-top: 2px;
+    }
+    .cell-card h4 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+    }
+    .cell-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .cell-card .copy {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--fg);
+      letter-spacing: 0.02em;
+    }
+    .cell-card .copy b { color: var(--accent); font-weight: 500; }
+
+    /* ---- Reference (template) styling note ---- */
+    .ref-note {
+      max-width: 1080px;
+      margin: 0 auto 64px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 20px 24px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .ref-note b { color: var(--fg); font-weight: 500; }
+    .ref-note ul {
+      margin: 12px 0 0; padding-left: 18px;
+    }
+    .ref-note li { margin: 6px 0; }
+    .ref-note code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--surface-2);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    /* ---- Dropped-cells section ---- */
+    .dropped {
+      max-width: 1700px;
+      margin: 96px auto 0;
+      padding-top: 56px;
+      border-top: 1px solid var(--border);
+    }
+    .dropped h2 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 500;
+      margin: 0 0 24px;
+    }
+    .dropped-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1000px) {
+      .dropped-grid { grid-template-columns: 1fr; }
+    }
+    .dropped-card {
+      background: var(--surface-1);
+      border: 1px dashed var(--border-2);
+      border-radius: var(--r-md);
+      padding: 18px 20px;
+      opacity: 0.85;
+    }
+    .dropped-card h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      color: var(--subtle);
+    }
+    .dropped-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .dropped-card .stamp {
+      display: inline-block;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: oklch(72% 0.10 50);
+      padding: 4px 9px;
+      border-radius: var(--r-full);
+      background: oklch(28% 0.05 50 / 0.35);
+    }
+
+    /* ---- Disconnected demo block ---- */
+    .demo-second {
+      max-width: 1700px;
+      margin: 0 auto 96px;
+      padding-top: 16px;
+    }
+    .demo-second .head {
+      max-width: 1080px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .demo-second .head h3 {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      margin: 4px 0 0;
+    }
+    .demo-second .head .crumb {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .demo-second .head p {
+      color: var(--muted);
+      margin: 6px 0 0;
+      max-width: 56ch;
+      font-size: 14px;
+    }
+
+    /* ---- Tappable cell state (Idle → Start) ---- */
+    .aa-cell.is-tappable {
+      background: #181818;
+      box-shadow: inset 0 0 0 1px #2f2f2f;
+      cursor: pointer;
+    }
+    .aa-cell.is-tappable .ic { color: oklch(72% 0.14 230); }
+    .aa-cell.is-tappable .primary { color: #ffffff; }
+    .aa-cell.is-tappable .secondary { color: oklch(72% 0.14 230); font-weight: 500; }
+    .aa-cell .tap-glyph {
+      position: absolute;
+      bottom: 10px; right: 10px;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: oklch(72% 0.14 230);
+      color: oklch(12% 0.05 240);
+      display: grid; place-items: center;
+    }
+    .aa-cell .tap-glyph svg {
+      width: 12px; height: 12px;
+      fill: currentColor;
+      stroke: none;
+    }
+
+    /* ---- Starting (intermediate) ---- */
+    .aa-cell.is-starting .primary { color: oklch(72% 0.14 230); }
+    .aa-cell.is-starting .ic { color: oklch(72% 0.14 230); }
+    .aa-cell .starting-ring {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid oklch(72% 0.14 230 / 0.25);
+      border-top-color: oklch(72% 0.14 230);
+      animation: spin 0.9s linear infinite;
+      margin-top: 2px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---- MessageTemplate confirm screen ---- */
+    .aa-msg {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px 48px;
+      gap: 18px;
+      text-align: center;
+    }
+    .aa-msg .msg-ic {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: oklch(72% 0.14 230 / 0.16);
+      color: oklch(72% 0.14 230);
+      display: grid; place-items: center;
+      margin-bottom: 4px;
+    }
+    .aa-msg .msg-ic svg {
+      width: 32px; height: 32px;
+      stroke: currentColor; fill: none;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .aa-msg .msg-title {
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      max-width: 22ch;
+      line-height: 1.2;
+    }
+    .aa-msg .msg-body {
+      font-size: 15px;
+      color: #aaaaaa;
+      max-width: 38ch;
+      line-height: 1.45;
+    }
+    .aa-action-strip {
+      flex: 0 0 64px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 0 16px;
+      border-top: 1px solid #2a2a2a;
+    }
+    .aa-btn {
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 22px;
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid transparent;
+    }
+    .aa-btn.is-ghost {
+      color: #cccccc;
+      background: transparent;
+      border-color: #404040;
+    }
+    .aa-btn.is-primary {
+      color: oklch(12% 0.05 240);
+      background: oklch(72% 0.14 230);
+      font-weight: 600;
+    }
+    .aa-btn.is-primary svg {
+      width: 14px; height: 14px;
+      fill: currentColor;
+      stroke: none;
+    }
+
+    /* ---- Action variant section ---- */
+    .action-variant {
+      max-width: 1700px;
+      margin: 0 auto 96px;
+      padding-top: 16px;
+    }
+    .action-variant .head {
+      max-width: 1080px;
+      margin: 0 auto 18px;
+    }
+    .action-variant .head .crumb {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .action-variant .head h3 {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      margin: 4px 0 0;
+    }
+    .action-variant .head p {
+      color: var(--muted);
+      margin: 6px 0 0;
+      max-width: 64ch;
+      font-size: 14px;
+    }
+    .action-pair {
+      max-width: 1700px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 1200px) {
+      .action-pair { grid-template-columns: 1fr; }
+    }
+    .action-pair .car { margin-bottom: 8px; }
+    .action-pair .car-caption {
+      margin: 0 0 0;
+      max-width: none;
+    }
+    .action-pair .step-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      padding: 4px 10px;
+      border: 1px solid var(--accent-dim);
+      border-radius: var(--r-full);
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+    .action-pair .arrow {
+      display: none;
+    }
+    @media (min-width: 1201px) {
+      .action-pair {
+        position: relative;
+      }
+      .action-pair .arrow {
+        display: grid;
+        place-items: center;
+        position: absolute;
+        top: 30%;
+        left: calc(50% - 18px);
+        width: 36px; height: 36px;
+        border-radius: 50%;
+        background: var(--surface-2);
+        border: 1px solid var(--border-2);
+        color: var(--accent);
+        z-index: 2;
+      }
+      .action-pair .arrow svg {
+        width: 16px; height: 16px;
+        stroke: currentColor; fill: none;
+        stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      }
+    }
+
+    /* ---- Title link back ---- */
+    .back {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+    .back:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="stage">
+
+    <div class="stage-head">
+      <div>
+        <a class="back" href="index.html">← Overview</a>
+        <span class="crumb">04 / 04 · Phase N · Android Auto</span>
+        <h1>Android Auto · car-screen pane</h1>
+        <p>Template-based, six cells, two of them tappable as power-flow toggles — the alternator charger and the Delta 3 Plus AC ports. The host (car) renders the actual pixels; this mock approximates the Car App Library's GridTemplate so glanceability and toggle copy are testable. USB toggle stays on the phone &amp; tablet — not driving-critical.</p>
+        <div class="meta-tags">
+          <span class="tag">androidx.car.app · GridTemplate</span>
+          <span class="tag">Category: IoT</span>
+          <span class="tag">2 toggles · alternator + AC</span>
+        </div>
+      </div>
+      <div class="stage-meta">
+        Title line · <b>Wattson</b><br/>
+        6 cells of 6 max · 2&times;3 grid<br/>
+        Glance budget · ~1 s
+      </div>
+    </div>
+
+    <div class="spec-grid">
+
+      <!-- LEFT: the mock car screen -->
+      <div>
+        <div class="car car--annotated" role="img" aria-label="Android Auto grid template mock, connected state">
+          <div class="car-screen">
+            <div class="car-status">
+              <span>14:32</span>
+              <span class="right">
+                <span class="signal"><span></span><span></span><span></span><span></span></span>
+                <span>Andre's Pixel</span>
+              </span>
+            </div>
+            <div class="aa-header">
+              <span class="l">
+                <span class="applogo">W</span>
+                Wattson
+              </span>
+              <span class="r">
+                <span class="ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="3"/><path d="M5.5 19a8 8 0 0113 0"/></svg>
+                </span>
+                <span class="ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 4l8 8-8 8M4 12h16"/></svg>
+                </span>
+              </span>
+            </div>
+            <div class="aa-grid">
+
+              <!-- Cell 1 — Battery % (hero) -->
+              <div class="aa-cell" data-n="01">
+                <div class="ic" aria-hidden="true">
+                  <svg viewBox="0 0 48 48">
+                    <rect x="7" y="14" width="32" height="20" rx="3"/>
+                    <path d="M39 21v6"/>
+                    <rect x="10" y="17" width="25" height="14" rx="1" fill="oklch(72% 0.18 150)" stroke="none"/>
+                  </svg>
+                </div>
+                <div class="primary">98 %</div>
+                <div class="secondary">Delta 3 Plus</div>
+              </div>
+
+              <!-- Cell 2 — Alternator state -->
+              <div class="aa-cell is-charging" data-n="02">
+                <div class="ic" aria-hidden="true">
+                  <svg viewBox="0 0 48 48">
+                    <path d="M26 4L10 26h10l-2 18 16-22h-10z" fill="currentColor" stroke="none"/>
+                  </svg>
+                </div>
+                <div class="primary">Charging</div>
+                <div class="secondary">Alternator</div>
+              </div>
+
+              <!-- Cell 3 — AC ports toggle (ON, tappable) -->
+              <div class="aa-cell is-charging" data-n="03">
+                <div class="ic" aria-hidden="true">
+                  <svg viewBox="0 0 48 48">
+                    <path d="M8 24c4-12 12-12 16 0s12 12 16 0" fill="none"/>
+                    <circle cx="14" cy="38" r="2" fill="currentColor" stroke="none"/>
+                    <circle cx="34" cy="38" r="2" fill="currentColor" stroke="none"/>
+                  </svg>
+                </div>
+                <div class="primary">On</div>
+                <div class="secondary">AC ports</div>
+              </div>
+
+              <!-- Cell 4 — Net power -->
+              <div class="aa-cell is-positive" data-n="04">
+                <div class="ic" aria-hidden="true">
+                  <svg viewBox="0 0 48 48">
+                    <path d="M14 18l6-6 6 6M20 12v24"/>
+                    <path d="M28 30h12M40 30l-6-4M40 30l-6 4" opacity="0.45"/>
+                  </svg>
+                </div>
+                <div class="primary">+245 W</div>
+                <div class="secondary">Net flow</div>
+              </div>
+
+              <!-- Cell 5 — Time to full / empty -->
+              <div class="aa-cell" data-n="05">
+                <div class="ic" aria-hidden="true">
+                  <svg viewBox="0 0 48 48">
+                    <circle cx="24" cy="24" r="16"/>
+                    <path d="M24 14v10l7 4"/>
+                  </svg>
+                </div>
+                <div class="primary">3 h 20 min</div>
+                <div class="secondary">To full</div>
+              </div>
+
+              <!-- Cell 6 — Car battery V -->
+              <div class="aa-cell" data-n="06">
+                <div class="ic" aria-hidden="true">
+                  <svg viewBox="0 0 48 48">
+                    <rect x="8" y="16" width="32" height="22" rx="2"/>
+                    <path d="M14 16v-4M34 16v-4"/>
+                    <path d="M17 26h4M16.5 24v4M27 26h4"/>
+                  </svg>
+                </div>
+                <div class="primary">12.6 V</div>
+                <div class="secondary">Car battery</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+        <div class="car-caption">
+          <span class="state"><b>Happy path</b> · driving, alternator charging</span>
+          <span>System-reference styling · host overrides type & color</span>
+        </div>
+
+        <div class="ref-note">
+          <b>What the host controls.</b> Android Auto enforces a fixed look across cars — typography, exact spacing, action affordances, dark/light mode all come from the head unit and OEM theme. This mock uses the Car App Library's reference styling (Roboto, near-black, white-on-gray icons) so the layout and copy decisions are testable. What we own:
+          <ul>
+            <li>Which readings earn a cell, and their order in the 2&times;3 grid.</li>
+            <li>Each cell's <code>title</code> (primary) and <code>text</code> (secondary) lines.</li>
+            <li>Icon concept (one vector glyph per cell, monochrome-friendly).</li>
+            <li>The placeholder copy a cell shows before its device has reported.</li>
+            <li>Whether a cell is tappable: <code>GridItem.Builder().setOnClickListener(...)</code> for cell 02 (alternator charger) and cell 03 (AC ports). Each tap routes to a <code>MessageTemplate</code> confirm in both directions — on→off and off→on. Two toggles, brief flows — within AA's driver-distraction quality bar.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- RIGHT: cell rationale -->
+      <aside class="cell-cards">
+        <div class="head">Cell rationale · why these six</div>
+
+        <div class="cell-card">
+          <span class="n">01</span>
+          <div>
+            <h4>Battery %</h4>
+            <p>The single most important number. EcoFlow's own Auto integration famously omits this; that absence is most of the reason Wattson exists.</p>
+            <div class="copy">Primary: <b>"98 %"</b> &nbsp; Secondary: <b>"Delta 3 Plus"</b></div>
+          </div>
+        </div>
+
+        <div class="cell-card">
+          <span class="n">02</span>
+          <div>
+            <h4>Alternator charger &nbsp;<span style="font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.16em; color: var(--accent); padding: 2px 8px; border: 1px solid var(--accent-dim); border-radius: var(--r-full); font-weight: 500; vertical-align: 2px;">TOGGLE</span></h4>
+            <p>While driving, "is the alternator actually charging" beats every other diagnostic. One word answers it. Color the icon green when on, gray when off.</p>
+            <p style="margin-top: 8px;">Tappable in both directions. Idle → tap routes to <code style="font-family: var(--font-mono); font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px;">MessageTemplate</code> "Start charging?" with Cancel + Start. Charging / Maintenance / Reverse → tap routes to "Stop charging?". The cell flips to "Starting…" / "Stopping…" while the device acknowledges.</p>
+            <div class="copy">Primary: <b>"Charging"</b> · "Maintenance" · "Idle" · "Reverse"<br/>Secondary: <b>"Alternator"</b> &nbsp;|&nbsp; idle: <b>"Tap to start"</b></div>
+          </div>
+        </div>
+
+        <div class="cell-card">
+          <span class="n">03</span>
+          <div>
+            <h4>AC ports &nbsp;<span style="font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.16em; color: var(--accent); padding: 2px 8px; border: 1px solid var(--accent-dim); border-radius: var(--r-full); font-weight: 500; vertical-align: 2px;">TOGGLE</span></h4>
+            <p>Earns its slot because the Glacier fridge runs on AC while driving. If the inverter is off, the fridge is off. Same MessageTemplate flow as cell 02 — "Turn AC off?" / "Turn AC on?" with Cancel + confirm. Icon green when on.</p>
+            <div class="copy">Primary: <b>"On"</b> / <b>"Off"</b> &nbsp; Secondary: <b>"AC ports"</b> &nbsp;|&nbsp; off: <b>"Tap to turn on"</b></div>
+          </div>
+        </div>
+
+        <div class="cell-card">
+          <span class="n">04</span>
+          <div>
+            <h4>Net flow</h4>
+            <p>Signed watts. Positive (green) means the battery is filling; negative (orange) means a fridge or inverter is winning the tug-of-war with the alternator. Survives the "I'm charging but draining" case.</p>
+            <div class="copy">Primary: <b>"+245 W"</b> / <b>"&minus;180 W"</b><br/>Secondary: <b>"Net flow"</b></div>
+          </div>
+        </div>
+
+        <div class="cell-card">
+          <span class="n">05</span>
+          <div>
+            <h4>Time to full / empty</h4>
+            <p>One cell, flipped contextually by net sign. Renders "3 h 20 min" / "45 min" / "99+ h". Saves a cell slot vs. shipping both readings; the relevant one is always the only one that matters.</p>
+            <div class="copy">Primary: <b>"3 h 20 min"</b> &nbsp; Secondary: <b>"To full"</b> / <b>"To empty"</b></div>
+          </div>
+        </div>
+
+        <div class="cell-card">
+          <span class="n">06</span>
+          <div>
+            <h4>Car battery V</h4>
+            <p>Alternator health proxy. A sliding 12.6&rarr;11.8 V mid-drive means the alternator is losing the fight or has actually failed — a thing the driver wants to notice before the engine stops.</p>
+            <div class="copy">Primary: <b>"12.6 V"</b> &nbsp; Secondary: <b>"Car battery"</b></div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- Second mock: partially disconnected state -->
+    <section class="demo-second">
+      <div class="head">
+        <div>
+          <span class="crumb">State variant</span>
+          <h3>Partial · alternator not yet found</h3>
+          <p>Phone connected to the power station first; alternator still being scanned. Cells bound to the alternator device show short, honest placeholder copy in muted gray.</p>
+        </div>
+      </div>
+
+      <div class="car" role="img" aria-label="Android Auto grid template mock, partially-connected state">
+        <div class="car-screen">
+          <div class="car-status">
+            <span>14:32</span>
+            <span class="right">
+              <span class="signal"><span></span><span></span><span></span><span></span></span>
+              <span>Andre's Pixel</span>
+            </span>
+          </div>
+          <div class="aa-header">
+            <span class="l">
+              <span class="applogo">W</span>
+              Wattson
+            </span>
+            <span class="r">
+              <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="3"/><path d="M5.5 19a8 8 0 0113 0"/></svg></span>
+              <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 4l8 8-8 8M4 12h16"/></svg></span>
+            </span>
+          </div>
+          <div class="aa-grid">
+
+            <div class="aa-cell">
+              <div class="ic" aria-hidden="true">
+                <svg viewBox="0 0 48 48">
+                  <rect x="7" y="14" width="32" height="20" rx="3"/>
+                  <path d="M39 21v6"/>
+                  <rect x="10" y="17" width="25" height="14" rx="1" fill="oklch(72% 0.18 150)" stroke="none"/>
+                </svg>
+              </div>
+              <div class="primary">98 %</div>
+              <div class="secondary">Delta 3 Plus</div>
+            </div>
+
+            <div class="aa-cell is-empty">
+              <div class="ic" aria-hidden="true">
+                <svg viewBox="0 0 48 48">
+                  <path d="M26 4L10 26h10l-2 18 16-22h-10z"/>
+                </svg>
+              </div>
+              <div class="primary">—</div>
+              <div class="secondary">Finding alternator</div>
+            </div>
+
+            <!-- AC ports — bound to Delta 3 Plus, on -->
+            <div class="aa-cell is-charging">
+              <div class="ic" aria-hidden="true">
+                <svg viewBox="0 0 48 48">
+                  <path d="M8 24c4-12 12-12 16 0s12 12 16 0" fill="none"/>
+                  <circle cx="14" cy="38" r="2" fill="currentColor" stroke="none"/>
+                  <circle cx="34" cy="38" r="2" fill="currentColor" stroke="none"/>
+                </svg>
+              </div>
+              <div class="primary">On</div>
+              <div class="secondary">AC ports</div>
+            </div>
+
+            <div class="aa-cell is-positive">
+              <div class="ic" aria-hidden="true">
+                <svg viewBox="0 0 48 48">
+                  <path d="M14 18l6-6 6 6M20 12v24"/>
+                  <path d="M28 30h12M40 30l-6-4M40 30l-6 4" opacity="0.45"/>
+                </svg>
+              </div>
+              <div class="primary">&minus;42 W</div>
+              <div class="secondary">Net flow</div>
+            </div>
+
+            <div class="aa-cell">
+              <div class="ic" aria-hidden="true">
+                <svg viewBox="0 0 48 48">
+                  <circle cx="24" cy="24" r="16"/>
+                  <path d="M24 14v10l7 4"/>
+                </svg>
+              </div>
+              <div class="primary">99+ h</div>
+              <div class="secondary">To empty</div>
+            </div>
+
+            <div class="aa-cell is-empty">
+              <div class="ic" aria-hidden="true">
+                <svg viewBox="0 0 48 48">
+                  <rect x="8" y="16" width="32" height="22" rx="2"/>
+                  <path d="M14 16v-4M34 16v-4"/>
+                  <path d="M17 26h4M16.5 24v4M27 26h4"/>
+                </svg>
+              </div>
+              <div class="primary">— V</div>
+              <div class="secondary">Finding alternator</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      <div class="car-caption">
+        <span class="state"><b>Partial</b> · Delta 3 Plus connected · alternator scanning</span>
+        <span>Disconnected cells: em-dash + "Finding [device]"</span>
+      </div>
+    </section>
+
+    <!-- Action variant: Idle → Confirm → Starting -->
+    <section class="action-variant">
+      <div class="head">
+        <span class="crumb">Action variant</span>
+        <h3>Alternator off → on</h3>
+        <p>One of two power-flow toggles on this surface. When the alternator state is <b style="color: var(--fg);">Idle</b>, cell 02 becomes tappable; tap routes to a <code style="font-family: var(--font-mono); font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px;">MessageTemplate</code> with Cancel + Start. The reverse direction (Charging → Idle) uses the same template with "Stop charging?". Starting / Stopping are brief intermediate frames while the device acknowledges; on failure the cell snaps back and a toast surfaces "Couldn't reach the alternator charger." Cell 03 (AC ports) follows the identical pattern, with copy "Turn AC ports off?" / "Turn AC ports on?".</p>
+      </div>
+
+      <div class="action-pair">
+
+        <!-- Step 1 — Idle state, cell 02 tappable -->
+        <div>
+          <span class="step-label">Step 1 · Idle</span>
+          <div class="car" role="img" aria-label="Android Auto grid template mock, alternator idle and tappable">
+            <div class="car-screen">
+              <div class="car-status">
+                <span>14:32</span>
+                <span class="right">
+                  <span class="signal"><span></span><span></span><span></span><span></span></span>
+                  <span>Andre's Pixel</span>
+                </span>
+              </div>
+              <div class="aa-header">
+                <span class="l">
+                  <span class="applogo">W</span>
+                  Wattson
+                </span>
+                <span class="r">
+                  <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9.5" r="3"/><path d="M5.5 19a8 8 0 0113 0"/></svg></span>
+                  <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 4l8 8-8 8M4 12h16"/></svg></span>
+                </span>
+              </div>
+              <div class="aa-grid">
+
+                <div class="aa-cell">
+                  <div class="ic" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                      <rect x="7" y="14" width="32" height="20" rx="3"/>
+                      <path d="M39 21v6"/>
+                      <rect x="10" y="17" width="22" height="14" rx="1" fill="oklch(72% 0.18 150)" stroke="none"/>
+                    </svg>
+                  </div>
+                  <div class="primary">87 %</div>
+                  <div class="secondary">Delta 3 Plus</div>
+                </div>
+
+                <!-- Idle + tappable -->
+                <div class="aa-cell is-tappable">
+                  <div class="ic" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                      <path d="M26 4L10 26h10l-2 18 16-22h-10z"/>
+                    </svg>
+                  </div>
+                  <div class="primary">Idle</div>
+                  <div class="secondary">Tap to start</div>
+                  <span class="tap-glyph" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>
+                  </span>
+                </div>
+
+                <!-- Cell 3 — AC ports (on, fridge powered) -->
+                <div class="aa-cell is-charging">
+                  <div class="ic" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                      <path d="M8 24c4-12 12-12 16 0s12 12 16 0" fill="none"/>
+                      <circle cx="14" cy="38" r="2" fill="currentColor" stroke="none"/>
+                      <circle cx="34" cy="38" r="2" fill="currentColor" stroke="none"/>
+                    </svg>
+                  </div>
+                  <div class="primary">On</div>
+                  <div class="secondary">AC ports</div>
+                </div>
+
+                <div class="aa-cell is-negative">
+                  <div class="ic" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                      <path d="M14 18l6-6 6 6M20 12v24"/>
+                      <path d="M28 30h12M40 30l-6-4M40 30l-6 4" opacity="0.45"/>
+                    </svg>
+                  </div>
+                  <div class="primary">&minus;65 W</div>
+                  <div class="secondary">Net flow</div>
+                </div>
+
+                <div class="aa-cell">
+                  <div class="ic" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                      <circle cx="24" cy="24" r="16"/>
+                      <path d="M24 14v10l7 4"/>
+                    </svg>
+                  </div>
+                  <div class="primary">12 h 40 min</div>
+                  <div class="secondary">To empty</div>
+                </div>
+
+                <div class="aa-cell">
+                  <div class="ic" aria-hidden="true">
+                    <svg viewBox="0 0 48 48">
+                      <rect x="8" y="16" width="32" height="22" rx="2"/>
+                      <path d="M14 16v-4M34 16v-4"/>
+                      <path d="M17 26h4M16.5 24v4M27 26h4"/>
+                    </svg>
+                  </div>
+                  <div class="primary">12.4 V</div>
+                  <div class="secondary">Car battery</div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+          <div class="car-caption">
+            <span class="state"><b>Idle</b> · engine running · alternator not engaging</span>
+            <span>Cell 02 tappable · primary action</span>
+          </div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        </div>
+
+        <!-- Step 2 — Confirm (MessageTemplate) -->
+        <div>
+          <span class="step-label">Step 2 · Confirm</span>
+          <div class="car" role="img" aria-label="Android Auto message template confirm screen for starting the alternator charger">
+            <div class="car-screen">
+              <div class="car-status">
+                <span>14:32</span>
+                <span class="right">
+                  <span class="signal"><span></span><span></span><span></span><span></span></span>
+                  <span>Andre's Pixel</span>
+                </span>
+              </div>
+              <div class="aa-header">
+                <span class="l">
+                  <span class="applogo">W</span>
+                  Wattson
+                </span>
+                <span class="r">
+                  <span class="ico"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span>
+                </span>
+              </div>
+
+              <div class="aa-msg">
+                <div class="msg-ic" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M13 2L4 14h7l-1 8 9-12h-7z"/>
+                  </svg>
+                </div>
+                <div class="msg-title">Start charging Delta 3 Plus from the alternator?</div>
+                <div class="msg-body">The alternator charger will draw from the car battery while the engine is running.</div>
+              </div>
+
+              <div class="aa-action-strip">
+                <button class="aa-btn is-ghost" type="button">Cancel</button>
+                <button class="aa-btn is-primary" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+                  Start
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="car-caption">
+            <span class="state"><b>Confirm</b> · MessageTemplate · two actions</span>
+            <span>Single tap · within driver-distraction budget</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Tiny third step: Starting (in-line, narrow) -->
+      <div style="max-width: 1080px; margin: 36px auto 0; display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: center;">
+        <div>
+          <span class="step-label">Step 3 · Starting</span>
+          <p style="color: var(--muted); font-size: 13.5px; line-height: 1.55; margin: 8px 0 0;">~1–2 seconds while the device acknowledges. Cell 02 shows a small spinner; on success it flips to "Charging" and cell 04 (net flow) ticks positive. On failure, the cell returns to "Idle" and a toast surfaces the error.</p>
+        </div>
+        <div style="display: flex; gap: 1px; background: #2a2a2a; padding: 1px; border-radius: 10px; max-width: 540px;">
+          <div class="aa-cell is-starting" style="background: #131313; flex: 1; min-height: 140px; border-radius: 9px 0 0 9px;">
+            <div class="starting-ring" aria-hidden="true"></div>
+            <div class="primary">Starting…</div>
+            <div class="secondary">Alternator</div>
+          </div>
+          <div class="aa-cell is-charging" style="background: #131313; flex: 1; min-height: 140px; border-radius: 0 9px 9px 0;">
+            <div class="ic" aria-hidden="true">
+              <svg viewBox="0 0 48 48">
+                <path d="M26 4L10 26h10l-2 18 16-22h-10z" fill="currentColor" stroke="none"/>
+              </svg>
+            </div>
+            <div class="primary">Charging</div>
+            <div class="secondary">Alternator</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cut list -->
+    <section class="dropped">
+      <h2>Cut from the grid · why</h2>
+      <div class="dropped-grid">
+
+        <div class="dropped-card">
+          <span class="stamp">Folded into 05</span>
+          <h4>Time to empty (as its own cell)</h4>
+          <p>Cell 05 already shows "To full" while charging and flips to "To empty" while draining. Two separate cells would always have one showing "—". One cell, contextual label, real value.</p>
+        </div>
+
+        <div class="dropped-card">
+          <span class="stamp">Redundant</span>
+          <h4>Input W / Output W (separately)</h4>
+          <p>While driving, the story is alternator state (cell 02) plus net W (cell 04). Showing input and output separately would push the AC ports toggle and car battery V off the grid for a breakdown the driver doesn't need at 110 km/h.</p>
+        </div>
+
+        <div class="dropped-card">
+          <span class="stamp">Moved to phone &amp; tablet</span>
+          <h4>Alternator DC W</h4>
+          <p>The state in cell 02 plus net flow in cell 04 already answer "is power moving?" — the watt number is fine-grain diagnostic. Yielding its slot let the AC ports toggle earn a cell, which matters because the Glacier fridge runs on AC while driving.</p>
+        </div>
+
+        <div class="dropped-card">
+          <span class="stamp">Deferred to phone &amp; tablet</span>
+          <h4>USB ports toggle</h4>
+          <p>USB output is for phones, headphones, charging cables — none of which decide whether the camper's cold-chain breaks. AC ports won the third toggle slot because turning the inverter on / off is the meaningful driving-context action. USB stays a one-tap toggle on the phone &amp; tablet.</p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
