@@ -26,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.wattson.dashboard.ReadingFormat
@@ -226,39 +225,3 @@ fun SkeletonBlock(width: Int, height: Int) {
     )
 }
 
-/**
- * Mono label text rendered in a given color, used for tag/badge overlays on
- * tile headers.
- */
-@Composable
-fun TileTag(text: String, textAlign: TextAlign = TextAlign.Start) {
-    val colors = LocalWattsonColors.current
-    Text(
-        text = text,
-        style = TextStyle(
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Normal,
-            fontSize = 10.sp,
-            letterSpacing = 1.4.sp,
-            color = colors.muted,
-            textAlign = textAlign,
-        ),
-    )
-}
-
-/** Fills the row width so that label and badge sit at opposite ends. */
-@Composable
-fun TileLabelRow(
-    label: String,
-    badge: (@Composable () -> Unit)? = null,
-) {
-    if (badge == null) {
-        TileLabel(label)
-    } else {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            TileLabel(label)
-            Spacer(modifier = Modifier.weight(1f))
-            badge()
-        }
-    }
-}

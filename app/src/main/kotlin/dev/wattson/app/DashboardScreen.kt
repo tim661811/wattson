@@ -59,10 +59,9 @@ private const val KEY_NET_POWER = "derived:net_power"
 private const val KEY_CHARGE_REMAINING = "delta-3-plus:charge_remaining_minutes"
 private const val KEY_DISCHARGE_REMAINING = "delta-3-plus:discharge_remaining_minutes"
 private const val KEY_ALTERNATOR_MODE = "alternator-charger:charger_mode"
-private const val KEY_ALTERNATOR_DC_POWER = "alternator-charger:dc_power"
 
-// The hero tile is the battery SoC tile with special large-number presentation.
-private val heroTileShape = RoundedCornerShape(18.dp)
+// One shared radius for every dashboard tile (hero included), per the design.
+private val dashboardTileShape = RoundedCornerShape(18.dp)
 
 /**
  * Main dashboard screen. Collects the fleet state, derives the flat reading
@@ -78,7 +77,9 @@ fun DashboardScreen(stateStore: DeviceFleetStateStore) {
     val devices by stateStore.devices.collectAsState()
 
     val flatReadings = remember(devices) { DeviceFleetStateStore.flattenReadings(devices) }
-    val dashboard = remember(flatReadings) {
+    // Keyed on the key SET on purpose: the tile list only changes when a reading
+    // appears or disappears, not on every per-second value tick.
+    val dashboard = remember(flatReadings.keys) {
         DefaultDashboardGenerator.generate(flatReadings.keys)
     }
 
@@ -250,7 +251,8 @@ private fun DeviceChip(device: DeviceState) {
 @Composable
 private fun ReconnectNote() {
     val colors = LocalWattsonColors.current
-    val warningBackground = Color(0xFF2A1F00).copy(alpha = 0.7f)
+    // The design's note background is the warning-dim token at reduced opacity.
+    val warningBackground = colors.warningDim.copy(alpha = 0.45f)
 
     Row(
         modifier = Modifier
@@ -401,13 +403,13 @@ private fun HeroTile(
 ) {
     val colors = LocalWattsonColors.current
     val reading = flatReadings[KEY_BATTERY_SOC]
-    val alternatorMode = flatReadings[KEY_ALTERNATOR_DC_POWER]?.let { flatReadings[KEY_ALTERNATOR_MODE] }
     val isChargingFromAlternator = flatReadings[KEY_ALTERNATOR_MODE]?.value == 1.0
 
     val isReconnecting = deviceState?.phase == ConnectionPhase.RECONNECTING
     val valueColor = if (isReconnecting) colors.muted else colors.foregroundStrong
 
-    // Design gradient: #060C10 to #020405 at ~155 degrees.
+    // Design gradient colors #060C10 to #020405 (the design angles it at 155
+    // degrees; Compose's default diagonal is close enough at these near-black tones).
     val heroGradient = Brush.linearGradient(
         colors = listOf(Color(0xFF060C10), Color(0xFF020405)),
     )
@@ -416,9 +418,9 @@ private fun HeroTile(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 158.dp)
-            .clip(heroTileShape)
+            .clip(dashboardTileShape)
             .background(heroGradient)
-            .border(1.dp, colors.border2, heroTileShape)
+            .border(1.dp, colors.border2, dashboardTileShape)
             .padding(horizontal = 18.dp, vertical = 16.dp),
     ) {
         Column {
@@ -551,9 +553,9 @@ private fun NetPowerTile(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(dashboardTileShape)
             .background(colors.surface1)
-            .border(1.dp, colors.border, RoundedCornerShape(18.dp))
+            .border(1.dp, colors.border, dashboardTileShape)
             .padding(14.dp),
     ) {
         Column {
