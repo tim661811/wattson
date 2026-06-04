@@ -2,12 +2,17 @@ package dev.wattson.app
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -35,13 +40,26 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android 15+ enforces edge-to-edge for targetSdk 35, so opt in explicitly
+        // everywhere for one consistent behavior: the dark background extends behind
+        // the (transparent, light-iconed) system bars, and the content below pads
+        // itself out of them.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         val application = application as WattsonApplication
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
             val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
             WattsonTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    WattsonNavigation(application, isExpanded)
+                    // Keep all content out of the status bar, navigation bar, display
+                    // cutout, and keyboard, while the Surface background still fills
+                    // the whole window behind them.
+                    Box(modifier = Modifier.safeDrawingPadding()) {
+                        WattsonNavigation(application, isExpanded)
+                    }
                 }
             }
         }
