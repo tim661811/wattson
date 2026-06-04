@@ -12,6 +12,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import dev.wattson.state.ConnectionPhase
 import dev.wattson.state.DeviceState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
  */
 class WattsonService : LifecycleService() {
     private var fleetCoordinator: FleetCoordinator? = null
+    private var notificationUpdateJob: Job? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
@@ -45,18 +47,37 @@ class WattsonService : LifecycleService() {
             // lifecycleScope must stay a main-thread scope: the coordinators rely on it
             // for single-thread confinement of all BLE state transitions.
             fleetCoordinator = FleetCoordinator(this, userId, application.stateStore, lifecycleScope).also { it.start() }
-            lifecycleScope.launch {
+            notificationUpdateJob = lifecycleScope.launch {
                 application.stateStore.devices.collect { devices ->
                     notificationManager().notify(NOTIFICATION_ID, buildNotification(summarize(devices)))
                 }
             }
         }
-        return START_STICKY
+        // NOT_STICKY on purpose: a sticky restart after the user dismissed the app
+        // (recents swipe kills the process on many OEMs) resurrects the notification
+        // they just tried to get rid of. If the user wants monitoring, the app start
+        // path brings the service back.
+        return START_NOT_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Swiping the app away in recents means "I am done": stop monitoring and
+        // drop the notification. Keep-alive-while-driving is the backgrounded or
+        // screen-off app, not a dismissed one.
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        // Cancel the updater BEFORE tearing the fleet down: teardown emits state
+        // changes, and a notify() landing after stopForeground would resurrect the
+        // notification as an undismissable orphan.
+        notificationUpdateJob?.cancel()
+        notificationUpdateJob = null
         fleetCoordinator?.stop()
         fleetCoordinator = null
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        notificationManager().cancel(NOTIFICATION_ID)
         super.onDestroy()
     }
 
