@@ -6,7 +6,7 @@ This is an unofficial project, not affiliated with or endorsed by EcoFlow.
 
 ## Status
 
-Pre-implementation. The approved design lives in `docs/design/2026-06-03-architecture.md` (read it first). Work proceeds in phases; Phase 0 is dev environment + proving the reverse-engineered protocol against real hardware before any app code.
+Phases 0-2 implemented. The approved design lives in `docs/design/2026-06-03-architecture.md` (read it first); per-phase state is in `docs/design/phase-N-progress.md`. Phase 2 (phone/tablet v1, read-only: both device handlers, registries, foreground service, onboarding/login, designed dashboard) is code-complete pending its on-device verification pass. Next: Phase 3 (Android Auto; its design is at `docs/design/UI/android-auto.html`), Phase 4 (control; the dashboard designs' toggle rows belong to it).
 
 ## What it is, in one breath
 
@@ -40,17 +40,20 @@ Three contributor extension registries: device handlers, tile types, derived met
 
 ## Build / test
 
-Gradle multi-module (`:protocol` pure-Kotlin/JVM, `:app` Android). JDK 17, Gradle 8.10.2,
-AGP 8.7.3, Kotlin 2.0.21, Compose. Android SDK path is in `local.properties` (gitignored).
+Gradle multi-module (`:protocol` pure-Kotlin/JVM, `:core` pure-Kotlin/JVM, `:app` Android).
+JDK 17, Gradle 8.10.2, AGP 8.7.3, Kotlin 2.0.21, Compose, kotlinx.serialization. Android SDK
+path is in `local.properties` (gitignored).
 
-- `./gradlew :protocol:test` — the L2 protocol unit suite (golden vectors + simulated-device
-  handshake). Runs on the JVM, no device. This is the suite to keep green.
-- `./gradlew :app:assembleDebug` — builds the sideloadable spike APK
+- `./gradlew :protocol:test` — the L2/L3 suite (golden vectors from real captures,
+  simulated-device handshake, device handlers). JVM only, no device.
+- `./gradlew :core:test` — the L4/L5 logic suite (dashboard model + registries, login client,
+  fleet state store). JVM only. Both suites together are what must stay green.
+- `./gradlew :app:assembleDebug` — builds the sideloadable APK
   (`app/build/outputs/apk/debug/app-debug.apk`).
-- BLE/Compose (L1/L5) have no meaningful unit tests by design (radio + UI); they are verified
-  on-device by sideloading the APK. The protocol port's first real-firmware proof is the spike
-  reaching "auth success" on screen.
+- BLE/Compose (L1/L5 rendering) have no meaningful unit tests by design (radio + UI); they are
+  verified on-device by sideloading the APK. Keep decode/dashboard logic in the JVM modules.
 
-`:app` is `minSdk 33` (clean value-param BLE GATT APIs) / `compileSdk 35`. The spike has no
-login screen yet: the EcoFlow User ID is typed in at runtime and kept in memory only (never
-persisted, never committed).
+`:app` is `minSdk 33` (clean value-param BLE GATT APIs) / `compileSdk 35`. Onboarding logs in
+to EcoFlow once and stores the User ID encrypted via Android Keystore (`UserIdStore`); the
+visual spec of record for all screens is `docs/design/UI/` plus the Compose palette at
+`docs/design/UI/assets/compose-palette.md`.
