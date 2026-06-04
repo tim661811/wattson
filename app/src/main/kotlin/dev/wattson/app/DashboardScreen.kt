@@ -840,6 +840,8 @@ private fun ScanRing() {
                 .clip(CircleShape)
                 .background(
                     Brush.linearGradient(
+                        // Scan-ring core gradient end from the design (oklch(56% 0.18 250)), distinct
+                        // from the app-mark gradient end token.
                         colors = listOf(colors.accent, Color(0xFF0076D8)),
                     ),
                 ),

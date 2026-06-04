@@ -13,14 +13,17 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 
 private val REQUIRED_PERMISSIONS = arrayOf(
     Manifest.permission.BLUETOOTH_SCAN,
@@ -60,17 +63,32 @@ private fun WattsonNavigation(application: WattsonApplication, isExpanded: Boole
         if (grants.values.all { it }) WattsonService.start(context)
     }
 
-    fun startServiceWithPermissions() {
-        val alreadyGranted = REQUIRED_PERMISSIONS.all { permission ->
-            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-        }
-        if (alreadyGranted) WattsonService.start(context) else permissionLauncher.launch(REQUIRED_PERMISSIONS)
+    fun allPermissionsGranted(): Boolean = REQUIRED_PERMISSIONS.all { permission ->
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     }
 
     if (onboarded) {
-        // Covers both the relaunch of an already-onboarded app and the moment
-        // onboarding completes (the state flip recomposes into this branch).
-        LaunchedEffect(Unit) { startServiceWithPermissions() }
+        // Re-checked on EVERY resume, not just once: a user who denied the
+        // permissions at onboarding and later granted them in Settings must heal
+        // when they return to the app, instead of being stranded on the scanning
+        // state until a full relaunch. The system prompt itself fires at most
+        // once per activity instance, so the denied path is never a nag loop.
+        val lifecycleOwner = LocalLifecycleOwner.current
+        var alreadyPrompted by remember { mutableStateOf(false) }
+        DisposableEffect(lifecycleOwner) {
+            val resumeObserver = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    if (allPermissionsGranted()) {
+                        WattsonService.start(context)
+                    } else if (!alreadyPrompted) {
+                        alreadyPrompted = true
+                        permissionLauncher.launch(REQUIRED_PERMISSIONS)
+                    }
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(resumeObserver)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(resumeObserver) }
+        }
         DashboardScreen(application.stateStore, expanded = isExpanded)
     } else {
         OnboardingScreen(
