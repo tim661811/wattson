@@ -10,14 +10,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,33 +37,55 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val application = application as WattsonApplication
         setContent {
-            MaterialTheme {
+            WattsonTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    FleetStatusScreen(application)
+                    WattsonNavigation(application)
                 }
             }
         }
     }
 }
 
-/** Temporary pre-design screen: User ID entry + start, and a raw fleet dump. */
 @Composable
-private fun FleetStatusScreen(application: WattsonApplication) {
+private fun WattsonNavigation(application: WattsonApplication) {
     val context = LocalContext.current
-    val devices by application.stateStore.devices.collectAsState()
-    var userId by remember { mutableStateOf(application.userIdStore.load() ?: "") }
+    var onboarded by remember { mutableStateOf(application.userIdStore.load() != null) }
 
-    // All-or-nothing on purpose for this temporary screen: a denied notification
-    // permission also blocks the start, even though the service could legally run
-    // with an invisible notification. The real onboarding flow refines this.
+    // All-or-nothing on purpose: a denied notification permission also blocks the
+    // start, even though the service could legally run with an invisible
+    // notification. Frame 05 of the onboarding design presents both permissions
+    // as one set, so the grant is requested as one set too.
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
-        if (grants.values.all { it }) {
-            application.userIdStore.save(userId.trim())
-            WattsonService.start(context)
-        }
+        if (grants.values.all { it }) WattsonService.start(context)
     }
+
+    fun startServiceWithPermissions() {
+        val alreadyGranted = REQUIRED_PERMISSIONS.all { permission ->
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        }
+        if (alreadyGranted) WattsonService.start(context) else permissionLauncher.launch(REQUIRED_PERMISSIONS)
+    }
+
+    if (onboarded) {
+        // Covers both the relaunch of an already-onboarded app and the moment
+        // onboarding completes (the state flip recomposes into this branch).
+        LaunchedEffect(Unit) { startServiceWithPermissions() }
+        FleetStatusScreen(application)
+    } else {
+        OnboardingScreen(
+            userIdStore = application.userIdStore,
+            onOnboarded = { onboarded = true },
+        )
+    }
+}
+
+/** Temporary pre-design screen: a raw fleet dump. Task 15 replaces this. */
+@Composable
+private fun FleetStatusScreen(application: WattsonApplication) {
+    val colors = LocalWattsonColors.current
+    val devices by application.stateStore.devices.collectAsState()
 
     Column(
         modifier = Modifier
@@ -74,41 +93,25 @@ private fun FleetStatusScreen(application: WattsonApplication) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Wattson", style = MaterialTheme.typography.titleLarge)
-
-        OutlinedTextField(
-            value = userId,
-            onValueChange = { userId = it },
-            label = { Text("EcoFlow User ID") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Button(
-            onClick = {
-                val alreadyGranted = REQUIRED_PERMISSIONS.all {
-                    ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
-                }
-                if (alreadyGranted) {
-                    application.userIdStore.save(userId.trim())
-                    WattsonService.start(context)
-                } else {
-                    permissionLauncher.launch(REQUIRED_PERMISSIONS)
-                }
-            },
-            enabled = userId.isNotBlank(),
-        ) {
-            Text("Start")
-        }
+        Text("Wattson", color = colors.foregroundStrong)
 
         devices.values.forEach { device ->
-            Text("${device.displayName}: ${device.phase}${device.statusMessage?.let { " ($it)" } ?: ""}")
+            Text(
+                text = "${device.displayName}: ${device.phase}${device.statusMessage?.let { " ($it)" } ?: ""}",
+                color = colors.foreground,
+            )
             device.readings.values.forEach { reading ->
-                Text("  ${reading.label}: ${ReadingFormat.value(reading.value)} ${reading.unit}")
+                Text(
+                    text = "  ${reading.label}: ${ReadingFormat.value(reading.value)} ${reading.unit}",
+                    color = colors.muted,
+                )
             }
         }
         if (devices.isEmpty()) {
-            Text("No devices yet. Start the service and power on the EcoFlow gear.")
+            Text(
+                text = "No devices yet. Power on the EcoFlow gear nearby.",
+                color = colors.muted,
+            )
         }
     }
 }
