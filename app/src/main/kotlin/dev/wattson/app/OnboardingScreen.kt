@@ -129,6 +129,10 @@ private fun LoginFormPane(
     onLoginSuccess: (userId: String) -> Unit,
     onSwitchToUserIdFallback: () -> Unit,
 ) {
+    // Composition-scoped on purpose, and a known v1 trade-off: rotating mid-login
+    // cancels the in-flight call and resets the form to Ready, so the user re-taps.
+    // A once-per-install screen does not earn ViewModel machinery for that edge;
+    // revisit if on-device testing shows it biting.
     val coroutineScope = rememberCoroutineScope()
 
     // Plain remember on purpose: credentials and transient form state must never be
@@ -215,6 +219,8 @@ private fun LoginFormPane(
 
         Text(
             text = if (isLoading) {
+                // Deliberate copy deviation from the design's "api.ecoflow.com": the
+                // client tries the EU host first, so the literal hostname would lie.
                 "Contacting EcoFlow · fetching User ID..."
             } else {
                 "Signed in once. We fetch your account User ID, then forget your credentials. " +
