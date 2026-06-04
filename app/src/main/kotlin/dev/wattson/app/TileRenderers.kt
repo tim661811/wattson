@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -143,7 +144,9 @@ private fun NumberTile(
                 } else {
                     ReadingFormat.value(reading.value)
                 }
-                Row {
+                // Baseline-aligned like the hero, so the unit sits next to the number
+                // instead of floating at its top like a superscript.
+                Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = formattedValue,
                         style = TextStyle(
@@ -153,6 +156,7 @@ private fun NumberTile(
                             letterSpacing = (-0.02).sp,
                             color = valueColor,
                         ),
+                        modifier = Modifier.alignByBaseline(),
                     )
                     if (reading.unit.isNotBlank() && reading.unit != "min") {
                         Spacer(modifier = Modifier.width(4.dp))
@@ -164,6 +168,7 @@ private fun NumberTile(
                                 fontSize = scale.unitFontSize,
                                 color = colors.muted,
                             ),
+                            modifier = Modifier.alignByBaseline(),
                         )
                     }
                 }
@@ -231,7 +236,8 @@ private fun StatusTile(
 fun TileLabel(text: String, scale: TileScale = TileScale.Phone) {
     val colors = LocalWattsonColors.current
     Text(
-        text = text,
+        // Uppercased here so reading labels ("Input") render as the design's mono caps.
+        text = text.uppercase(),
         style = TextStyle(
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Normal,

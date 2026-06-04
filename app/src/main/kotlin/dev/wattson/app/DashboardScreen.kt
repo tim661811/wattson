@@ -12,6 +12,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -172,13 +174,17 @@ private fun DashboardTopBar() {
 // Connection rail
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConnectionRail(devices: List<DeviceState>) {
-    Row(
+    // FlowRow, not Row: on narrower screens the two chips do not fit side by
+    // side, and a Row squeezed them until the state text wrapped letter by letter.
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         devices.forEach { device ->
             DeviceChip(device)
@@ -231,6 +237,8 @@ private fun DeviceChip(device: DeviceState) {
 
         Text(
             text = device.displayName,
+            maxLines = 1,
+            softWrap = false,
             style = TextStyle(
                 fontFamily = FontFamily.Default,
                 fontWeight = FontWeight.Medium,
@@ -241,6 +249,8 @@ private fun DeviceChip(device: DeviceState) {
 
         Text(
             text = stateText.uppercase(),
+            maxLines = 1,
+            softWrap = false,
             style = TextStyle(
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Normal,

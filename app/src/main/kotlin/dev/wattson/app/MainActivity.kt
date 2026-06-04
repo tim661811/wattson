@@ -1,9 +1,11 @@
 package dev.wattson.app
 
 import android.Manifest
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -48,6 +50,12 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        // Dev-build convenience: keep the screen on while poking at live readings.
+        // Debuggable-flag gated (not a BuildConfig dependency); release builds sleep
+        // normally until keep-screen-on becomes a real setting (wall-tablet use).
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         val application = application as WattsonApplication
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
