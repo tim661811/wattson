@@ -39,8 +39,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -172,6 +175,9 @@ private fun LoginFormPane(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             placeholder = "you@camper.life",
             colors = colors,
+            // Autofill: lets password managers (Bitwarden etc.) recognize this as a
+            // login form; without content types Compose exposes nothing to autofill.
+            contentType = ContentType.EmailAddress + ContentType.Username,
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -581,6 +587,7 @@ private fun WattsonInputField(
     placeholder: String,
     colors: WattsonColors,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    contentType: ContentType? = null,
 ) {
     Column {
         Text(
@@ -601,7 +608,15 @@ private fun WattsonInputField(
             shape = RoundedCornerShape(14.dp),
             colors = wattsonTextFieldColors(colors),
             textStyle = TextStyle(fontSize = 16.sp, color = colors.foreground),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (contentType != null) {
+                        Modifier.semantics { this.contentType = contentType }
+                    } else {
+                        Modifier
+                    },
+                ),
         )
     }
 }
@@ -647,7 +662,10 @@ private fun WattsonPasswordField(
                     )
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                // Autofill: marks this as the password half of the login form.
+                .semantics { contentType = ContentType.Password },
         )
     }
 }
