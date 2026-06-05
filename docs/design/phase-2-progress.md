@@ -77,15 +77,29 @@ protocol/service slice, one after the UI slice).
 ## Verification
 
 - JVM: 74/74 tests green (46 `:protocol`, 28 `:core`); `:app:assembleDebug` builds.
-- On-device: PENDING. The checklist (plan Task 17): fresh-install onboarding with a real
-  login plus the manual-User-ID path; both devices AUTHENTICATED with all default tiles
-  live; backgrounding for 10+ minutes; device power-cycle -> RECONNECTING -> self-heal;
-  the official-app conflict surfaced honestly; tablet expanded layout on the Tab S11
-  Ultra. Specifically record: whether the Alternator needs the TimeSync replies to
-  stream, alternator advertisement serial padding (spaces vs NULs in `parseSerial`),
-  scan battery cost, and any duplicate-connection sighting.
-- Emulator (no BLE) can exercise onboarding visuals and the scanning state only; KVM
-  access on the dev machine pending.
+- Emulator (2026-06-04, Pixel 7 AVD): full onboarding flow (manual User ID path),
+  permission grants, service start, and the scanning dashboard verified visually.
+- On-device (2026-06-04, S24 Ultra + Tab S11 Ultra over wireless adb, real hardware):
+  - Both devices AUTHENTICATED and streaming on the phone AND the tablet; all default
+    tiles live (battery %, charger mode, net power, in/out/DC watts, time-to-full,
+    car battery voltage). **The Alternator streams with the TimeSync replies in play**
+    (whether it strictly requires them remains unproven and now moot).
+  - The one-connection constraint surfaced honestly end-to-end: the tablet acquired
+    the Delta while the phone's link was down, and the phone said so.
+  - Frame-03 reconnecting UI verified live (warn note, STALE hero, dimmed tiles).
+  - Tablet expanded two-pane layout verified with live data (portrait; landscape
+    wall check still open).
+  - Alternator advertisement serials parse fine with the space-trim (no NUL issue).
+  - **Two field bugs found via a Bluetooth off/on cycle, both fixed:** (1) Stop /
+    recents-swipe left an orphaned notification (teardown re-posted it; service was
+    sticky), fixed in `d96635f`; (2) an adapter cycle stranded coordinators
+    (no per-connection callbacks on adapter death; null `connectGatt` never
+    reported), fixed in `8f6e4ef` via fleet-level adapter-state handling.
+- Still open: re-run the adapter-cycle toggle after `8f6e4ef` (fix is code-complete,
+  not yet hardware-verified), one recents-swipe to confirm the notification fix's
+  second path, 10+ minute backgrounding, physical device power-cycle, the
+  official-EcoFlow-app conflict test, the tablet in landscape, and scan battery cost
+  over a long session.
 
 ## Known follow-ups (deliberate, with triggers)
 
