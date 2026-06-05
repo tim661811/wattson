@@ -54,9 +54,10 @@ data class TileScale(
     val tilePadding: Dp,
 ) {
     companion object {
+        // Label metrics from wattson.css .tile-label: 10.5px, 0.16em tracking.
         val Phone = TileScale(
-            labelFontSize = 10.sp,
-            labelLetterSpacing = 1.4.sp,
+            labelFontSize = 10.5.sp,
+            labelLetterSpacing = 1.7.sp,
             valueFontSize = 30.sp,
             unitFontSize = 13.sp,
             statusFontSize = 18.sp,
@@ -64,7 +65,7 @@ data class TileScale(
         )
         val Tablet = TileScale(
             labelFontSize = 13.sp,
-            labelLetterSpacing = 1.8.sp,
+            labelLetterSpacing = 2.1.sp,
             valueFontSize = 48.sp,
             unitFontSize = 18.sp,
             statusFontSize = 30.sp,
@@ -90,13 +91,39 @@ fun RenderTile(
     deviceStateForTile: DeviceState?,
     modifier: Modifier = Modifier,
     scale: TileScale = TileScale.Phone,
+    labelTag: String? = null,
 ) {
     when (tile.type) {
-        "number" -> NumberTile(tile, readingsByKey, deviceStateForTile, modifier, scale)
+        "number" -> NumberTile(tile, readingsByKey, deviceStateForTile, modifier, scale, labelTag)
         "status" -> StatusTile(tile, readingsByKey, deviceStateForTile, modifier, scale)
         // Unknown type: render nothing so imported dashboards from future versions degrade
         // gracefully.
         else -> {}
+    }
+}
+
+/**
+ * The design's tile label row: mono caps label on the left, an optional subtle
+ * tag on the right (e.g. "SOC", "BATTERY FLOW", "@ 245 W").
+ */
+@Composable
+fun TileLabelRow(label: String, tag: String?, scale: TileScale) {
+    val colors = LocalWattsonColors.current
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        TileLabel(text = label, scale = scale)
+        if (tag != null) {
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = tag.uppercase(),
+                style = TextStyle(
+                    fontFamily = WattsonMono,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = scale.labelFontSize,
+                    letterSpacing = scale.labelLetterSpacing,
+                    color = colors.subtle,
+                ),
+            )
+        }
     }
 }
 
@@ -113,6 +140,7 @@ private fun NumberTile(
     deviceStateForTile: DeviceState?,
     modifier: Modifier = Modifier,
     scale: TileScale = TileScale.Phone,
+    labelTag: String? = null,
 ) {
     val colors = LocalWattsonColors.current
     val boundKey = tile.boundReadingKeys.firstOrNull() ?: return
@@ -129,12 +157,14 @@ private fun NumberTile(
             .padding(scale.tilePadding),
     ) {
         Column {
-            TileLabel(
-                text = reading?.label ?: boundKey.substringAfter(":").replace('_', ' ').uppercase(),
+            TileLabelRow(
+                label = reading?.label ?: boundKey.substringAfter(":").replace('_', ' ').uppercase(),
+                tag = labelTag,
                 scale = scale,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            // Design .tile-value sits 12px under the label row.
+            Spacer(modifier = Modifier.height(12.dp))
 
             if (reading == null) {
                 SkeletonBlock(width = 100, height = 28)
@@ -150,7 +180,7 @@ private fun NumberTile(
                     Text(
                         text = formattedValue,
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = WattsonMono,
                             fontWeight = FontWeight.Medium,
                             fontSize = scale.valueFontSize,
                             letterSpacing = (-0.02).sp,
@@ -163,7 +193,7 @@ private fun NumberTile(
                         Text(
                             text = reading.unit,
                             style = TextStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = WattsonMono,
                                 fontWeight = FontWeight.Normal,
                                 fontSize = scale.unitFontSize,
                                 color = colors.muted,
@@ -205,11 +235,15 @@ private fun StatusTile(
     ) {
         Column {
             TileLabel(
-                text = reading?.label ?: boundKey.substringAfter(":").replace('_', ' ').uppercase(),
+                // The dashboard document may override the reading's label (the design
+                // titles the charger-mode tile "Alternator charger", not "Charger mode").
+                text = tile.options["label"]
+                    ?: reading?.label
+                    ?: boundKey.substringAfter(":").replace('_', ' ').uppercase(),
                 scale = scale,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             if (reading == null) {
                 SkeletonBlock(width = 120, height = 16)
@@ -239,7 +273,7 @@ fun TileLabel(text: String, scale: TileScale = TileScale.Phone) {
         // Uppercased here so reading labels ("Input") render as the design's mono caps.
         text = text.uppercase(),
         style = TextStyle(
-            fontFamily = FontFamily.Monospace,
+            fontFamily = WattsonMono,
             fontWeight = FontWeight.Normal,
             fontSize = scale.labelFontSize,
             letterSpacing = scale.labelLetterSpacing,

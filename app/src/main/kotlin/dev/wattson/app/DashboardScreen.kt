@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -147,7 +149,7 @@ private fun DashboardTopBar() {
             Text(
                 text = "W",
                 style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = WattsonMono,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     color = colors.accentInk,
@@ -229,11 +231,25 @@ private fun DeviceChip(device: DeviceState) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(dotColor),
-        )
+            modifier = Modifier.size(14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (device.phase != ConnectionPhase.DISCONNECTED) {
+                // The design gives every active-state dot a soft glow ring.
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(dotColor.copy(alpha = 0.18f)),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
+        }
 
         Text(
             text = device.displayName,
@@ -252,7 +268,7 @@ private fun DeviceChip(device: DeviceState) {
             maxLines = 1,
             softWrap = false,
             style = TextStyle(
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WattsonMono,
                 fontWeight = FontWeight.Normal,
                 fontSize = 10.sp,
                 letterSpacing = 1.4.sp,
@@ -294,7 +310,7 @@ private fun ReconnectNote() {
             Text(
                 text = "!",
                 style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = WattsonMono,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     color = colors.warning,
@@ -413,10 +429,19 @@ private fun TileGrid(
                     tile = tile,
                     readingsByKey = flatReadings,
                     deviceStateForTile = deviceStateForTile,
+                    labelTag = remainingTimeTag(tile, flatReadings),
                 )
             }
         }
     }
+}
+
+/** The design tags the remaining-time tile with the rate it is based on: "@ 245 W". */
+private fun remainingTimeTag(tile: Tile, flatReadings: Map<String, Reading>): String? {
+    val boundKey = tile.boundReadingKeys.firstOrNull()
+    if (boundKey != KEY_CHARGE_REMAINING && boundKey != KEY_DISCHARGE_REMAINING) return null
+    val netPower = flatReadings[KEY_NET_POWER] ?: return null
+    return "@ ${ReadingFormat.value(kotlin.math.abs(netPower.value))} W"
 }
 
 // ---------------------------------------------------------------------------
@@ -455,7 +480,9 @@ private fun ExpandedTileCanvas(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column(
-            modifier = Modifier.weight(1.35f),
+            modifier = Modifier
+                .weight(1.35f)
+                .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             heroTile?.let { tile ->
@@ -467,6 +494,8 @@ private fun ExpandedTileCanvas(
                     valueFontSize = 168.sp,
                     unitFontSize = 40.sp,
                     minHeight = 360.dp,
+                    // Stretch: the design's wall canvas fills the full height.
+                    modifier = Modifier.weight(1f),
                 )
             }
             statusTiles.forEach { tile ->
@@ -489,7 +518,9 @@ private fun ExpandedTileCanvas(
         }
 
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             secondaryTiles.forEach { tile ->
@@ -498,6 +529,11 @@ private fun ExpandedTileCanvas(
                     readingsByKey = flatReadings,
                     deviceStateForTile = deviceForTile(tile, devices),
                     scale = TileScale.Tablet,
+                    labelTag = remainingTimeTag(tile, flatReadings),
+                    // Equal vertical shares: the design's right rail fills the canvas.
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                 )
             }
         }
@@ -517,6 +553,7 @@ private fun HeroTile(
     valueFontSize: TextUnit = 78.sp,
     unitFontSize: TextUnit = 20.sp,
     minHeight: Dp = 158.dp,
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalWattsonColors.current
     val reading = flatReadings[KEY_BATTERY_SOC]
@@ -532,7 +569,7 @@ private fun HeroTile(
     )
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
             .clip(dashboardTileShape)
@@ -549,26 +586,25 @@ private fun HeroTile(
                 Text(
                     text = "DELTA 3 PLUS · BATTERY",
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = WattsonMono,
                         fontWeight = FontWeight.Normal,
                         fontSize = scale.labelFontSize,
                         letterSpacing = scale.labelLetterSpacing,
                         color = colors.muted,
                     ),
                 )
-                if (isReconnecting) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "STALE",
-                        style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = scale.labelFontSize,
-                            letterSpacing = scale.labelLetterSpacing,
-                            color = colors.warning,
-                        ),
-                    )
-                }
+                Spacer(modifier = Modifier.weight(1f))
+                // Right slot per the design: the "SOC" tag normally, STALE while stale.
+                Text(
+                    text = if (isReconnecting) "STALE" else "SOC",
+                    style = TextStyle(
+                        fontFamily = WattsonMono,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = scale.labelFontSize,
+                        letterSpacing = scale.labelLetterSpacing,
+                        color = if (isReconnecting) colors.warning else colors.subtle,
+                    ),
+                )
             }
 
             Spacer(modifier = Modifier.height(6.dp))
@@ -581,7 +617,7 @@ private fun HeroTile(
                     Text(
                         text = formattedValue,
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = WattsonMono,
                             fontWeight = FontWeight.Medium,
                             fontSize = valueFontSize,
                             letterSpacing = (-3.5).sp,
@@ -593,7 +629,7 @@ private fun HeroTile(
                     Text(
                         text = "%",
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = WattsonMono,
                             fontWeight = FontWeight.Normal,
                             fontSize = unitFontSize,
                             color = colors.muted,
@@ -633,17 +669,29 @@ private fun HeroCapLine(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(top = 6.dp),
     ) {
-        // Glowing dot glyph
+        // Glowing dot glyph: solid core inside a translucent ring, matching the
+        // design's box-shadow glow.
         Box(
-            modifier = Modifier
-                .size(12.dp)
-                .clip(CircleShape)
-                .background(dotColor),
-        )
+            modifier = Modifier.size(20.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(dotColor.copy(alpha = 0.18f)),
+            )
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
+        }
         Text(
             text = text,
             style = TextStyle(
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WattsonMono,
                 fontWeight = FontWeight.Normal,
                 fontSize = 10.5.sp,
                 letterSpacing = 1.4.sp,
@@ -678,7 +726,7 @@ private fun NetPowerTile(
             .padding(scale.tilePadding),
     ) {
         Column {
-            TileLabel("NET POWER", scale = scale)
+            TileLabelRow(label = "NET POWER", tag = "BATTERY FLOW", scale = scale)
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -689,7 +737,7 @@ private fun NetPowerTile(
                 Text(
                     text = "-",
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = WattsonMono,
                         fontWeight = FontWeight.Medium,
                         fontSize = valueFontSize,
                         color = colors.subtle,
@@ -712,7 +760,7 @@ private fun NetPowerTile(
                         Text(
                             text = "$sign$absFormatted",
                             style = TextStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = WattsonMono,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = valueFontSize,
                                 letterSpacing = (-0.02).sp,
@@ -724,7 +772,7 @@ private fun NetPowerTile(
                         Text(
                             text = "W",
                             style = TextStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = WattsonMono,
                                 fontWeight = FontWeight.Normal,
                                 fontSize = 13.sp,
                                 color = colors.muted,
@@ -739,7 +787,7 @@ private fun NetPowerTile(
                     Text(
                         text = tagText,
                         style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = WattsonMono,
                             fontWeight = FontWeight.Normal,
                             fontSize = 10.sp,
                             letterSpacing = 1.4.sp,
@@ -857,15 +905,11 @@ private fun ScanRing() {
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            // Lightning bolt glyph using a simple "W" as a stand-in for the SVG icon.
-            Text(
-                text = "W",
-                style = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = colors.accentInk,
-                ),
+            Icon(
+                imageVector = WattsonIcons.Bolt,
+                contentDescription = null,
+                tint = colors.accentInk,
+                modifier = Modifier.size(26.dp),
             )
         }
     }
@@ -898,7 +942,7 @@ private fun ScanTips() {
                 Text(
                     text = number,
                     style = TextStyle(
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = WattsonMono,
                         fontWeight = FontWeight.Normal,
                         fontSize = 10.sp,
                         letterSpacing = 1.sp,

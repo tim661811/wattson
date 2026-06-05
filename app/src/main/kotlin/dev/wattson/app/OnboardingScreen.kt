@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -283,7 +284,7 @@ private fun UserIdFallbackPane(
                 // The leading arrow matches the design's back affordance glyph.
                 text = "← Back to login",
                 color = colors.muted,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WattsonMono,
                 fontSize = 11.sp,
                 letterSpacing = 0.14.sp,
             )
@@ -398,7 +399,7 @@ private fun PermissionRationalePane(
             Text(
                 text = "SIGNED IN",
                 color = colors.positive,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WattsonMono,
                 fontSize = 11.sp,
                 letterSpacing = 0.16.sp,
                 fontWeight = FontWeight.Medium,
@@ -419,7 +420,7 @@ private fun PermissionRationalePane(
                 Text(
                     text = "Step 2 of 2",
                     color = colors.accent,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = WattsonMono,
                     fontSize = 11.sp,
                     letterSpacing = 0.18.sp,
                 )
@@ -428,7 +429,7 @@ private fun PermissionRationalePane(
             Text(
                 text = "FINAL SETUP",
                 color = colors.accent,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WattsonMono,
                 fontSize = 11.sp,
                 letterSpacing = 0.18.sp,
             )
@@ -454,6 +455,7 @@ private fun PermissionRationalePane(
         )
 
         PermissionItem(
+            icon = WattsonIcons.Bluetooth,
             title = "Bluetooth · nearby devices",
             description = "To talk to your Delta 3 Plus and alternator charger",
             colors = colors,
@@ -462,6 +464,7 @@ private fun PermissionRationalePane(
         Spacer(modifier = Modifier.height(10.dp))
 
         PermissionItem(
+            icon = WattsonIcons.Bell,
             title = "Notifications",
             description = "One persistent tile · no alerts, no badges, no ads",
             colors = colors,
@@ -480,7 +483,7 @@ private fun PermissionRationalePane(
         Text(
             text = "Granted once · revocable in Settings anytime",
             color = colors.subtle,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = WattsonMono,
             fontSize = 12.sp,
             letterSpacing = 0.06.sp,
             modifier = Modifier
@@ -494,6 +497,7 @@ private fun PermissionRationalePane(
 
 @Composable
 private fun PermissionItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     description: String,
     colors: WattsonColors,
@@ -512,10 +516,11 @@ private fun PermissionItem(
                 .size(28.dp)
                 .background(colors.surface3, shape = RoundedCornerShape(8.dp)),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(colors.accent, shape = CircleShape),
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(16.dp),
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -529,7 +534,7 @@ private fun PermissionItem(
             Text(
                 text = description,
                 color = colors.muted,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WattsonMono,
                 fontSize = 11.sp,
                 lineHeight = 15.95.sp,
                 modifier = Modifier.padding(top = 2.dp),
@@ -562,7 +567,7 @@ private fun AppMark(colors: WattsonColors) {
             Text(
                 text = "W",
                 color = colors.accentInk,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WattsonMono,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
             )
@@ -593,7 +598,7 @@ private fun WattsonInputField(
         Text(
             text = label.uppercase(),
             color = colors.muted,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = WattsonMono,
             fontSize = 11.sp,
             letterSpacing = 0.12.sp,
             modifier = Modifier.padding(bottom = 8.dp),
@@ -635,7 +640,7 @@ private fun WattsonPasswordField(
         Text(
             text = label.uppercase(),
             color = colors.muted,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = WattsonMono,
             fontSize = 11.sp,
             letterSpacing = 0.12.sp,
             modifier = Modifier.padding(bottom = 8.dp),
@@ -656,7 +661,7 @@ private fun WattsonPasswordField(
                     Text(
                         text = if (passwordVisible) "HIDE" else "SHOW",
                         color = if (enabled) colors.muted else colors.subtle,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = WattsonMono,
                         fontSize = 11.sp,
                         letterSpacing = 0.12.sp,
                     )
@@ -774,7 +779,7 @@ private fun AltPathRow(
             Text(
                 text = "›",
                 color = if (enabled) colors.muted else colors.subtle,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = WattsonMono,
                 fontSize = 14.sp,
             )
         }
@@ -787,7 +792,7 @@ private fun FooterLine(colors: WattsonColors) {
     Text(
         text = "Offline-first · No telemetry · v0.1",
         color = colors.subtle,
-        fontFamily = FontFamily.Monospace,
+        fontFamily = WattsonMono,
         fontSize = 10.sp,
         letterSpacing = 0.18.sp,
         textAlign = TextAlign.Center,

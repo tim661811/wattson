@@ -6,6 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 
 /**
  * Full token set from the Wattson design system (wattson.css oklch values
@@ -46,6 +49,18 @@ object WattsonColors {
 }
 
 val LocalWattsonColors = staticCompositionLocalOf { WattsonColors }
+
+/**
+ * The design system's numeric/mono face. Bundled (OFL license, see NOTICE)
+ * because the design's width-stable values and mono caps are JetBrains Mono
+ * specifically; Android's FontFamily.Monospace is a different face and reads
+ * visibly off next to the design.
+ */
+val WattsonMono = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+)
 
 private val wattsonDarkColorScheme = darkColorScheme(
     background = WattsonColors.background,

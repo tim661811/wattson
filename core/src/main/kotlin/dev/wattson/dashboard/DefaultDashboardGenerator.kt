@@ -13,6 +13,8 @@ object DefaultDashboardGenerator {
             type = "status",
             boundReadingKeys = listOf("alternator-charger:charger_mode"),
             options = mapOf(
+                // The design titles this tile by the device, not by the reading.
+                "label" to "Alternator charger",
                 "valueLabel.0" to "Idle",
                 "valueLabel.1" to "Charging",
                 "valueLabel.2" to "Battery maintenance",

@@ -23,6 +23,7 @@ data class Dashboard(
  *
  * Option conventions so far:
  * - status tiles: "valueLabel.<n>" maps reading value n to a display label.
+ * - any tile: "label" overrides the reading's own label as the tile title.
  */
 @Serializable
 data class Tile(
