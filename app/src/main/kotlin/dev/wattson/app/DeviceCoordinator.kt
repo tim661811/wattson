@@ -44,6 +44,7 @@ class DeviceCoordinator(
     private var session: Session? = null
     private var connection: BleConnection? = null
     private var stopped = false
+    private var adapterDown = false
     private val backoff = ReconnectBackoff()
     private var reconnectJob: Job? = null
 
@@ -61,11 +62,38 @@ class DeviceCoordinator(
         stateStore.onPhase(serial, ConnectionPhase.DISCONNECTED, "stopped")
     }
 
+    /**
+     * The Bluetooth adapter died. Adapter death does NOT reliably deliver a
+     * per-connection onConnectionStateChange (observed on real hardware: one
+     * device's coordinator kept claiming a live session), so treat it as a
+     * disconnect explicitly and stop retrying until the adapter returns;
+     * connectGatt while the adapter is off cannot succeed.
+     */
+    fun onAdapterDown() {
+        adapterDown = true
+        reconnectJob?.cancel()
+        reconnectJob = null
+        connection?.close()
+        connection = null
+        session = null
+        handshake = null
+        if (!stopped) stateStore.onPhase(serial, ConnectionPhase.RECONNECTING, "bluetooth is off")
+    }
+
+    /** The adapter is back: reconnect immediately with a fresh backoff. */
+    fun onAdapterUp() {
+        adapterDown = false
+        if (stopped) return
+        backoff.reset()
+        connect(ConnectionPhase.RECONNECTING)
+    }
+
     private fun connect(reportedPhase: ConnectionPhase) {
+        if (stopped || adapterDown) return
         stateStore.onPhase(serial, reportedPhase)
         session = null
         handshake = Handshake(userId, serial)
-        connection = BleConnection(
+        val newConnection = BleConnection(
             context = context,
             device = device,
             // GATT callbacks arrive on binder threads; hop to the main-thread scope so
@@ -73,7 +101,15 @@ class DeviceCoordinator(
             onReady = { scope.launch { onTransportReady() } },
             onNotify = { notificationBytes -> scope.launch { onNotify(notificationBytes) } },
             onClosed = { reason -> scope.launch { onClosed(reason) } },
-        ).also { it.connect() }
+        )
+        connection = newConnection
+        if (!newConnection.connect()) {
+            // No GATT client means no callbacks will ever fire; without this retry
+            // path the coordinator would strand in RECONNECTING forever.
+            connection = null
+            stateStore.onPhase(serial, ConnectionPhase.RECONNECTING, "could not open a GATT client")
+            scheduleReconnect()
+        }
     }
 
     private fun onTransportReady() {
@@ -165,7 +201,9 @@ class DeviceCoordinator(
     }
 
     private fun scheduleReconnect() {
-        if (stopped || reconnectJob?.isActive == true) return // main-confined, so this check-then-act cannot race
+        // main-confined, so this check-then-act cannot race; adapterDown pauses
+        // retries entirely until onAdapterUp kicks a fresh connect.
+        if (stopped || adapterDown || reconnectJob?.isActive == true) return
         reconnectJob = scope.launch {
             delay(backoff.nextDelayMillis())
             if (!stopped) connect(ConnectionPhase.RECONNECTING)

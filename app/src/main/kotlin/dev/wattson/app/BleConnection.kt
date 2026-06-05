@@ -32,8 +32,15 @@ class BleConnection(
     private var gatt: BluetoothGatt? = null
     private var writeCharacteristic: BluetoothGattCharacteristic? = null
 
-    fun connect() {
+    /**
+     * Open the GATT client. Returns false when the platform refused to create one
+     * (connectGatt returns null with the adapter off or dying); in that case no
+     * callback will ever fire, so the caller must schedule its own retry instead
+     * of waiting forever.
+     */
+    fun connect(): Boolean {
         gatt = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+        return gatt != null
     }
 
     fun close() {
