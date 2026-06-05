@@ -95,11 +95,17 @@ protocol/service slice, one after the UI slice).
     sticky), fixed in `d96635f`; (2) an adapter cycle stranded coordinators
     (no per-connection callbacks on adapter death; null `connectGatt` never
     reported), fixed in `8f6e4ef` via fleet-level adapter-state handling.
-- Still open: re-run the adapter-cycle toggle after `8f6e4ef` (fix is code-complete,
-  not yet hardware-verified), one recents-swipe to confirm the notification fix's
-  second path, 10+ minute backgrounding, physical device power-cycle, the
-  official-EcoFlow-app conflict test, the tablet in landscape, and scan battery cost
-  over a long session.
+- Adapter-cycle fix FIELD-VERIFIED (2026-06-05, Tab S11 Ultra, real devices): Bluetooth
+  off flips BOTH devices to RECONNECTING ("bluetooth is off") including the one that
+  previously kept a zombie session; Bluetooth on restarts the scan and both reconnect
+  within ~30 s with live data. The fix also survived its own review cycle (a stale
+  late-callback flap was caught and closed with connection-identity guards, `f1073c6`).
+- Tablet landscape wall layout verified live (hero left pane, secondary column right).
+  Note for the Phase 6 dashboard work: the columns are top-aligned, so a wall-mounted
+  canvas leaves the bottom third empty; the design's mock fills the height.
+- Still open (manual, minutes): one recents-swipe to confirm the notification fix's
+  second path, 10+ minute backgrounding, a physical device power-cycle, the
+  official-EcoFlow-app conflict test, and scan battery cost over a long session.
 
 ## Known follow-ups (deliberate, with triggers)
 
