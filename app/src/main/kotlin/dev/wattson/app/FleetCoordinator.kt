@@ -12,6 +12,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.util.Log
 import androidx.core.content.ContextCompat
 import dev.wattson.handler.DeviceHandler
 import dev.wattson.handler.DeviceHandlerRegistry
@@ -46,9 +47,12 @@ class FleetCoordinator(
     private val bluetoothManager = context.getSystemService(BluetoothManager::class.java)
     private val coordinatorsBySerial = LinkedHashMap<String, DeviceCoordinator>()
     private var stopped = false
+    private var started = false
     private var adapterDown = false
 
     fun start() {
+        if (started) return
+        started = true
         ContextCompat.registerReceiver(
             context,
             adapterStateReceiver,
@@ -60,14 +64,25 @@ class FleetCoordinator(
 
     fun stop() {
         stopped = true
-        context.unregisterReceiver(adapterStateReceiver)
+        // Guarded so a stop without (or after) start cannot throw from unregister.
+        if (started) {
+            started = false
+            context.unregisterReceiver(adapterStateReceiver)
+        }
         bluetoothManager?.adapter?.bluetoothLeScanner?.stopScan(scanCallback)
         coordinatorsBySerial.values.forEach { it.stop() }
         coordinatorsBySerial.clear()
     }
 
     private fun startScan() {
-        val scanner = bluetoothManager?.adapter?.bluetoothLeScanner ?: return
+        val scanner = bluetoothManager?.adapter?.bluetoothLeScanner
+        if (scanner == null) {
+            // Visible, not silent: with no scanner (adapter off, or ON broadcast ahead
+            // of LE readiness) new devices stay undiscovered until the next adapter
+            // cycle; known devices still reconnect directly.
+            Log.w(TAG, "no LE scanner available; discovery scan not started")
+            return
+        }
         val filter = ScanFilter.Builder()
             .setManufacturerData(BleUuids.MANUFACTURER_ID, ByteArray(0))
             .build()
@@ -128,5 +143,9 @@ class FleetCoordinator(
         // Layout (rabits/ef-ble-reverse): one leading byte, then the 16-byte ASCII serial.
         if (manufacturerData.size < 17) return null
         return manufacturerData.copyOfRange(1, 17).toString(Charsets.US_ASCII).trim(' ')
+    }
+
+    private companion object {
+        const val TAG = "FleetCoordinator"
     }
 }

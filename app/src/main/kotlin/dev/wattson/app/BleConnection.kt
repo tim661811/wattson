@@ -25,9 +25,9 @@ import android.util.Log
 class BleConnection(
     private val context: Context,
     private val device: BluetoothDevice,
-    private val onReady: () -> Unit,
-    private val onNotify: (ByteArray) -> Unit,
-    private val onClosed: (reason: String) -> Unit,
+    private val onReady: (source: BleConnection) -> Unit,
+    private val onNotify: (source: BleConnection, frame: ByteArray) -> Unit,
+    private val onClosed: (source: BleConnection, reason: String) -> Unit,
 ) {
     private var gatt: BluetoothGatt? = null
     private var writeCharacteristic: BluetoothGattCharacteristic? = null
@@ -77,7 +77,7 @@ class BleConnection(
                     // Raise the MTU first: handshake frames exceed the default 23-byte ATT MTU.
                     gatt.requestMtu(MAX_MTU)
                 }
-                BluetoothProfile.STATE_DISCONNECTED -> onClosed("disconnected (status $status)")
+                BluetoothProfile.STATE_DISCONNECTED -> onClosed(this@BleConnection, "disconnected (status $status)")
             }
         }
 
@@ -87,19 +87,19 @@ class BleConnection(
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             if (status != BluetoothGatt.GATT_SUCCESS) {
-                onClosed("service discovery failed (status $status)")
+                onClosed(this@BleConnection, "service discovery failed (status $status)")
                 return
             }
             val notifyCharacteristic = findCharacteristic(gatt, BleUuids.NOTIFY_CHARACTERISTIC)
             writeCharacteristic = findCharacteristic(gatt, BleUuids.WRITE_CHARACTERISTIC)
             if (notifyCharacteristic == null || writeCharacteristic == null) {
-                onClosed("EcoFlow characteristics not found")
+                onClosed(this@BleConnection, "EcoFlow characteristics not found")
                 return
             }
             gatt.setCharacteristicNotification(notifyCharacteristic, true)
             val descriptor = notifyCharacteristic.getDescriptor(BleUuids.CLIENT_CONFIG_DESCRIPTOR)
             if (descriptor == null) {
-                onClosed("notify descriptor missing")
+                onClosed(this@BleConnection, "notify descriptor missing")
                 return
             }
             gatt.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
@@ -107,7 +107,7 @@ class BleConnection(
 
         override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             if (descriptor.uuid == BleUuids.CLIENT_CONFIG_DESCRIPTOR) {
-                if (status == BluetoothGatt.GATT_SUCCESS) onReady() else onClosed("enabling notifications failed (status $status)")
+                if (status == BluetoothGatt.GATT_SUCCESS) onReady(this@BleConnection) else onClosed(this@BleConnection, "enabling notifications failed (status $status)")
             }
         }
 
@@ -116,7 +116,7 @@ class BleConnection(
             characteristic: BluetoothGattCharacteristic,
             value: ByteArray,
         ) {
-            if (characteristic.uuid == BleUuids.NOTIFY_CHARACTERISTIC) onNotify(value)
+            if (characteristic.uuid == BleUuids.NOTIFY_CHARACTERISTIC) onNotify(this@BleConnection, value)
         }
     }
 

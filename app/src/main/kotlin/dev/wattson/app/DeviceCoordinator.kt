@@ -97,10 +97,13 @@ class DeviceCoordinator(
             context = context,
             device = device,
             // GATT callbacks arrive on binder threads; hop to the main-thread scope so
-            // every coordinator state transition is serialized on one thread.
-            onReady = { scope.launch { onTransportReady() } },
-            onNotify = { notificationBytes -> scope.launch { onNotify(notificationBytes) } },
-            onClosed = { reason -> scope.launch { onClosed(reason) } },
+            // every coordinator state transition is serialized on one thread. Each
+            // callback carries the connection that fired it, because late callbacks
+            // from an already-replaced connection (adapter cycles deliver them
+            // unreliably and out of order) must not touch the current one's state.
+            onReady = { source -> scope.launch { onTransportReady(source) } },
+            onNotify = { source, notificationBytes -> scope.launch { onNotify(source, notificationBytes) } },
+            onClosed = { source, reason -> scope.launch { onClosed(source, reason) } },
         )
         connection = newConnection
         if (!newConnection.connect()) {
@@ -112,14 +115,15 @@ class DeviceCoordinator(
         }
     }
 
-    private fun onTransportReady() {
+    private fun onTransportReady(source: BleConnection) {
+        if (source !== connection) return // late callback from a replaced connection
         val activeHandshake = handshake ?: return
         stateStore.onPhase(serial, ConnectionPhase.HANDSHAKING)
         writeOrReconnect(activeHandshake.start())
     }
 
-    private fun onNotify(bytes: ByteArray) {
-        if (stopped) return
+    private fun onNotify(source: BleConnection, bytes: ByteArray) {
+        if (stopped || source !== connection) return
         val activeSession = session
         if (activeSession != null) {
             // A corrupted frame must not kill the link: drop it and keep streaming.
@@ -182,7 +186,14 @@ class DeviceCoordinator(
         }
     }
 
-    private fun onClosed(reason: String) {
+    private fun onClosed(source: BleConnection, reason: String) {
+        // A late disconnect from an already-replaced connection must not tear down
+        // the CURRENT one (the flap this guard prevents was found in review of the
+        // adapter-cycle fix); just make sure the old client is released.
+        if (source !== connection) {
+            source.close()
+            return
+        }
         // Release the GATT client even on device-initiated disconnects, or it leaks across
         // retries. BluetoothGatt.close() does not deliver onConnectionStateChange, so the
         // explicit close() calls in the failure paths cannot re-enter this method; only
