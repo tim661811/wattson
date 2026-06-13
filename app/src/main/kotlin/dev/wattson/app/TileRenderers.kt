@@ -42,9 +42,9 @@ private val tileShape = RoundedCornerShape(18.dp)
 private val skeletonShape = RoundedCornerShape(6.dp)
 
 /**
- * Type and spacing scale for the two form factors. Phone matches the phone
- * design; Tablet scales the same tiles up for at-a-distance reading on a
- * wall-mounted tablet (tablet design frame 01).
+ * Type and spacing scale for the phone grid tiles. Metrics from wattson.css
+ * .tile-label / .tile-value. The tablet uses its own bespoke composition
+ * (see ExpandedTileCanvas), so there is only the one scale here.
  */
 data class TileScale(
     val labelFontSize: TextUnit,
@@ -55,7 +55,6 @@ data class TileScale(
     val tilePadding: Dp,
 ) {
     companion object {
-        // Label metrics from wattson.css .tile-label: 10.5px, 0.16em tracking.
         val Phone = TileScale(
             labelFontSize = 10.5.sp,
             labelLetterSpacing = 1.7.sp,
@@ -63,14 +62,6 @@ data class TileScale(
             unitFontSize = 13.sp,
             statusFontSize = 18.sp,
             tilePadding = 14.dp,
-        )
-        val Tablet = TileScale(
-            labelFontSize = 13.sp,
-            labelLetterSpacing = 2.1.sp,
-            valueFontSize = 48.sp,
-            unitFontSize = 18.sp,
-            statusFontSize = 30.sp,
-            tilePadding = 22.dp,
         )
     }
 }

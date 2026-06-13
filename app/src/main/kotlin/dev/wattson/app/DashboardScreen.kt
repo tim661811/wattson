@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -417,17 +416,9 @@ private fun TileGrid(
             val isHero = tile.boundReadingKeys.firstOrNull() == KEY_BATTERY_SOC
 
             if (isHero) {
-                HeroTile(
-                    tile = tile,
-                    flatReadings = flatReadings,
-                    deviceState = deviceStateForTile,
-                )
+                HeroTile(flatReadings = flatReadings, deviceState = deviceStateForTile)
             } else if (tile.boundReadingKeys.firstOrNull() == KEY_NET_POWER) {
-                NetPowerTile(
-                    tile = tile,
-                    flatReadings = flatReadings,
-                    deviceState = deviceStateForTile,
-                )
+                NetPowerTile(flatReadings = flatReadings, deviceState = deviceStateForTile)
             } else {
                 RenderTile(
                     tile = tile,
@@ -910,16 +901,11 @@ private fun TabletScaleLabel(text: String) {
 
 @Composable
 private fun HeroTile(
-    tile: Tile,
     flatReadings: Map<String, Reading>,
     deviceState: DeviceState?,
-    scale: TileScale = TileScale.Phone,
-    valueFontSize: TextUnit = 78.sp,
-    unitFontSize: TextUnit = 20.sp,
-    minHeight: Dp = 158.dp,
-    modifier: Modifier = Modifier,
 ) {
     val colors = LocalWattsonColors.current
+    val labelScale = TileScale.Phone
     val reading = flatReadings[KEY_BATTERY_SOC]
     val isChargingFromAlternator = flatReadings[KEY_ALTERNATOR_MODE]?.value == 1.0
     val flow = flatReadings[KEY_NET_POWER]?.let { PowerFlowClassifier.classify(it.value) }
@@ -934,16 +920,16 @@ private fun HeroTile(
     )
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = minHeight)
+            .heightIn(min = 158.dp)
             .clip(dashboardTileShape)
             .background(heroGradient)
             .border(1.dp, colors.border2, dashboardTileShape)
             .padding(horizontal = 18.dp, vertical = 16.dp),
     ) {
         Column {
-            // Label row: "DELTA 3 PLUS · BATTERY" plus stale tag when reconnecting
+            // Label row: "DELTA 3 PLUS · BATTERY" plus the SOC/STALE right-slot tag.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -953,20 +939,19 @@ private fun HeroTile(
                     style = TextStyle(
                         fontFamily = WattsonMono,
                         fontWeight = FontWeight.Normal,
-                        fontSize = scale.labelFontSize,
-                        letterSpacing = scale.labelLetterSpacing,
+                        fontSize = labelScale.labelFontSize,
+                        letterSpacing = labelScale.labelLetterSpacing,
                         color = colors.muted,
                     ),
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                // Right slot per the design: the "SOC" tag normally, STALE while stale.
                 Text(
                     text = if (isReconnecting) "STALE" else "SOC",
                     style = TextStyle(
                         fontFamily = WattsonMono,
                         fontWeight = FontWeight.Normal,
-                        fontSize = scale.labelFontSize,
-                        letterSpacing = scale.labelLetterSpacing,
+                        fontSize = labelScale.labelFontSize,
+                        letterSpacing = labelScale.labelLetterSpacing,
                         color = if (isReconnecting) colors.warning else colors.subtle,
                     ),
                 )
@@ -979,10 +964,10 @@ private fun HeroTile(
             } else {
                 MonoValue(
                     value = ReadingFormat.value(reading.value),
-                    valueFontSize = valueFontSize,
+                    valueFontSize = 78.sp,
                     valueColor = valueColor,
                     unit = "%",
-                    unitFontSize = unitFontSize,
+                    unitFontSize = 20.sp,
                     letterSpacing = (-3.5).sp,
                 )
             }
@@ -1095,13 +1080,11 @@ private fun netFlowVisual(netPowerWatts: Double, colors: WattsonColors): NetFlow
 
 @Composable
 private fun NetPowerTile(
-    tile: Tile,
     flatReadings: Map<String, Reading>,
     deviceState: DeviceState?,
-    scale: TileScale = TileScale.Phone,
-    valueFontSize: TextUnit = 38.sp,
 ) {
     val colors = LocalWattsonColors.current
+    val scale = TileScale.Phone
     val reading = flatReadings[KEY_NET_POWER]
     val isReconnecting = deviceState?.phase == ConnectionPhase.RECONNECTING
 
@@ -1121,13 +1104,13 @@ private fun NetPowerTile(
             if (reading == null) {
                 SkeletonBlock(width = 100, height = 28)
             } else if (isReconnecting) {
-                MonoValue(value = "--", valueFontSize = valueFontSize, valueColor = colors.subtle, unit = "W")
+                MonoValue(value = "--", valueFontSize = 38.sp, valueColor = colors.subtle, unit = "W", unitFontSize = 13.sp)
             } else {
                 val flow = netFlowVisual(reading.value, colors)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MonoValue(
                         value = flow.signedValue,
-                        valueFontSize = valueFontSize,
+                        valueFontSize = 38.sp,
                         valueColor = flow.color,
                         unit = "W",
                         unitFontSize = 13.sp,
