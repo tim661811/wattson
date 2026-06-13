@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wattson · Tablet wall-mount dashboard</title>
+  <link rel="stylesheet" href="assets/wattson.css" />
+  <style>
+    /* Tablet-specific overrides */
+    .tablet-screen { font-size: 18px; }
+    .tablet-app {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-rows: 92px 1fr;
+      height: 100%;
+    }
+
+    .tab-top {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 28px;
+      padding: 0 36px;
+      border-bottom: 1px solid var(--border);
+      color: var(--fg);
+    }
+    .tab-top .wordmark {
+      display: inline-flex; align-items: center; gap: 14px;
+      font-size: 22px; font-weight: 600; letter-spacing: -0.01em;
+    }
+    .tab-top .wordmark .mark {
+      width: 36px; height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent) 0%, oklch(58% 0.16 250) 100%);
+      display: grid; place-items: center;
+      color: var(--accent-ink);
+      font-family: var(--font-mono);
+      font-weight: 700; font-size: 18px;
+    }
+    .tab-top .device-rail {
+      display: flex; gap: 14px; justify-content: center;
+    }
+    .tab-top .chip {
+      padding: 11px 18px;
+      font-size: 14px;
+    }
+    .tab-top .chip .label { font-size: 14px; }
+    .tab-top .chip .state {
+      font-size: 11px; letter-spacing: 0.16em;
+    }
+    .tab-top .chip .dot {
+      width: 10px; height: 10px;
+    }
+    .tab-top .clock {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--fg-strong);
+      letter-spacing: -0.01em;
+    }
+    .tab-top .meta-row {
+      display: flex; gap: 18px; align-items: baseline;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--subtle);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-top: 2px;
+      justify-content: flex-end;
+    }
+    .tab-top .meta-row b { color: var(--muted); font-weight: 400; }
+
+    .tab-main {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 0;
+    }
+
+    /* HERO column */
+    .tab-hero {
+      padding: 38px 28px 28px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+    .tab-hero .lbl {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: inline-flex; align-items: center; gap: 12px;
+    }
+    .tab-hero .lbl .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--positive);
+      box-shadow: 0 0 0 4px oklch(72% 0.18 150 / 0.18);
+    }
+    .tab-hero .lbl .device { color: var(--fg); }
+
+    .tab-hero-value {
+      display: flex;
+      align-items: baseline;
+      margin: -6px 0 0 -10px;
+      line-height: 0.85;
+    }
+    .tab-hero-value .v {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      letter-spacing: -0.055em;
+      font-size: 296px;
+      color: var(--fg-strong);
+      line-height: 0.85;
+    }
+    .tab-hero-value .u {
+      font-family: var(--font-mono);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      font-size: 88px;
+      color: var(--muted);
+      margin-left: 8px;
+      line-height: 0.85;
+    }
+
+    .tab-hero-meta {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .tab-hero-meta .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: var(--r-full);
+      background: oklch(72% 0.18 150 / 0.12);
+      color: var(--positive);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .tab-hero-meta .pill .glyph {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--positive);
+      box-shadow: 0 0 0 5px oklch(72% 0.18 150 / 0.22);
+    }
+    .tab-hero-meta .ttf {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 36px;
+      font-weight: 500;
+      color: var(--fg-strong);
+      letter-spacing: -0.015em;
+    }
+    .tab-hero-meta .ttf small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    /* Net-power strip below hero */
+    .net-strip {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 24px;
+      align-items: center;
+      padding: 22px 24px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      margin-top: 8px;
+    }
+    .net-strip .net-lbl {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .net-strip .net-lbl b {
+      color: var(--fg);
+      display: block;
+      font-size: 17px;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      margin-top: 4px;
+      font-weight: 500;
+      font-family: var(--font-body);
+    }
+    .net-strip .net-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+      font-size: 78px;
+      color: var(--positive);
+      letter-spacing: -0.04em;
+      line-height: 0.9;
+      display: inline-flex; align-items: baseline; gap: 12px;
+    }
+    .net-strip .net-num .u {
+      font-size: 28px;
+      color: var(--muted);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .net-strip .net-bar {
+      position: relative;
+      height: 18px;
+      border-radius: var(--r-full);
+      background: var(--surface-3);
+      overflow: hidden;
+    }
+    .net-strip .net-bar .midline {
+      position: absolute;
+      left: 50%; top: 0; bottom: 0;
+      width: 2px;
+      background: var(--border-2);
+    }
+    .net-strip .net-bar .fill {
+      position: absolute;
+      left: 50%; top: 0; bottom: 0;
+      width: 32%;
+      background: linear-gradient(90deg, oklch(50% 0.10 150) 0%, var(--positive) 100%);
+      border-radius: var(--r-full);
+      box-shadow: 0 0 24px -4px oklch(72% 0.18 150 / 0.5);
+    }
+    .net-strip .net-bar .ticks {
+      position: absolute; inset: 0;
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      pointer-events: none;
+    }
+    .net-strip .net-bar .ticks span {
+      border-left: 1px solid oklch(35% 0.005 240 / 0.4);
+      height: 100%;
+    }
+    .net-strip .net-bar .ticks span:first-child { border-left: none; }
+    .net-strip .scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--subtle);
+      letter-spacing: 0.06em;
+      margin-top: 8px;
+    }
+
+    /* TILE column */
+    .tab-tiles {
+      padding: 38px 44px 28px 28px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-auto-rows: 1fr;
+      gap: 14px;
+    }
+    .tab-tiles .tile {
+      padding: 22px;
+      min-height: 0;
+      border-radius: var(--r-xl);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+    }
+    .tab-tiles .tile-label {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+    }
+    .tab-tiles .tile-value .v {
+      font-size: 64px;
+      letter-spacing: -0.035em;
+    }
+    .tab-tiles .tile-value .u {
+      font-size: 24px;
+    }
+    .tab-tiles .tile-state {
+      font-size: 30px;
+      letter-spacing: -0.015em;
+      margin-top: 10px;
+    }
+    .tab-tiles .tile--alt {
+      background: linear-gradient(160deg, oklch(15% 0.014 240) 0%, oklch(11% 0.010 240) 100%);
+      border-color: var(--border-2);
+    }
+    .tab-tiles .tile--span2 { grid-column: 1 / -1; }
+
+    .inline-mini {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-top: 14px;
+    }
+    .inline-mini .sep { width: 1px; height: 56px; background: var(--border); }
+    .inline-mini .col .l {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .inline-mini .col .v {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      font-size: 44px;
+      letter-spacing: -0.03em;
+      color: var(--fg-strong);
+      display: inline-flex; align-items: baseline; gap: 8px;
+    }
+    .inline-mini .col .v .u {
+      font-size: 18px; color: var(--muted); font-weight: 400;
+    }
+    .inline-mini .col .v.in  { color: var(--positive); }
+    .inline-mini .col .v.out { color: var(--negative); }
+
+    /* Tablet-scale port toggle rows (USB + AC) */
+    .port-toggles {
+      display: grid;
+      grid-template-columns: 1fr 1px 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-top: 14px;
+    }
+    .port-toggles .sep { width: 1px; height: 80px; background: var(--border); }
+    .port-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .port-row .meta {
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .port-row .meta .l {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .port-row .meta .port-state {
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 32px;
+      letter-spacing: -0.015em;
+      color: var(--fg-strong);
+      line-height: 1.05;
+    }
+    .port-row.is-off .meta .port-state { color: var(--muted); }
+
+    /* ---- Alt tile with Start action (Idle) ---- */
+    .tab-tiles .tile--alt-action {
+      display: grid;
+      grid-template-rows: auto auto auto;
+      gap: 14px;
+    }
+    .tab-tiles .alt-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .tab-tiles .alt-action-row .tile-state {
+      color: var(--muted);
+      margin-top: 0;
+    }
+    .tab-tiles .start-btn-tablet {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      height: 64px;
+      padding: 0 26px 0 22px;
+      border-radius: var(--r-full);
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: 0;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 22px;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 8px 28px -10px oklch(72% 0.14 230 / 0.4);
+      transition: transform 140ms ease, box-shadow 140ms ease;
+    }
+    .tab-tiles .start-btn-tablet .ic-play-lg {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: oklch(12% 0.05 240 / 0.16);
+      display: grid; place-items: center;
+    }
+    .tab-tiles .start-btn-tablet .ic-play-lg svg {
+      width: 14px; height: 14px;
+      fill: currentColor;
+      stroke: none;
+    }
+
+    /* ---- Tablet Material 3 dialog ---- */
+    .tab-scrim {
+      position: absolute;
+      inset: 0;
+      background: oklch(0% 0 0 / 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 8;
+    }
+    .tab-dialog {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 620px;
+      max-width: calc(100% - 64px);
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      border-radius: 28px;
+      padding: 36px 36px 28px;
+      z-index: 9;
+      box-shadow: 0 40px 80px -20px rgba(0,0,0,0.7);
+    }
+    .tab-dialog .dlg-ic {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: oklch(72% 0.14 230 / 0.16);
+      color: var(--accent);
+      display: grid; place-items: center;
+      margin-bottom: 18px;
+    }
+    .tab-dialog .dlg-ic svg {
+      width: 28px; height: 28px;
+      stroke: currentColor; fill: none;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .tab-dialog h2 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      max-width: 22ch;
+    }
+    .tab-dialog p {
+      margin: 14px 0 28px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.5;
+      max-width: 52ch;
+    }
+    .tab-dialog .dlg-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+    .tab-dialog .dlg-btn {
+      height: 56px;
+      padding: 0 28px;
+      border-radius: var(--r-full);
+      font-family: var(--font-body);
+      font-size: 17px;
+      font-weight: 600;
+      border: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: -0.005em;
+    }
+    .tab-dialog .dlg-btn--ghost {
+      background: transparent;
+      color: var(--fg);
+    }
+    .tab-dialog .dlg-btn--primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .tab-dialog .dlg-btn--primary .ic-play-lg {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: oklch(12% 0.05 240 / 0.16);
+      display: grid; place-items: center;
+    }
+    .tab-dialog .dlg-btn--primary .ic-play-lg svg {
+      width: 14px; height: 14px;
+      fill: currentColor; stroke: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <header class="stage-head">
+      <div>
+        <span class="crumb">Wattson · 03 / 03 · Tablet wall mount</span>
+        <h1>The camper wall is the dashboard.</h1>
+        <p>Designed for a 14.6&Prime; Samsung Tab S11 Ultra in landscape, mounted permanently and read from across the camper. Deep AMOLED blacks, monumental numerics, calm static composition. Three power-flow toggles — alternator charger, Delta 3 Plus USB ports, Delta 3 Plus AC ports — share a single wall-readable row. Three frames: live happy path with everything on, alternator idle with the toggle off, and the confirm dialog for engaging the alternator (USB / AC toggle instantly).</p>
+      </div>
+      <div class="stage-meta">
+        <div><b>Samsung Tab S11 Ultra · landscape</b></div>
+        <div>14.6" · 1480 × 950 working · AMOLED dark</div>
+      </div>
+    </header>
+
+    <div class="frames single">
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">01</span> Happy path · live · 3 m viewing distance</div>
+
+        <div class="tablet">
+          <span class="tablet-cam" aria-hidden></span>
+          <div class="tablet-screen">
+            <div class="tablet-app">
+
+              <!-- Top bar -->
+              <div class="tab-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+
+                <div class="device-rail">
+                  <span class="chip chip--ok">
+                    <span class="dot"></span>
+                    <span class="label">Delta 3 Plus</span>
+                    <span class="state">Connected</span>
+                  </span>
+                  <span class="chip chip--ok">
+                    <span class="dot"></span>
+                    <span class="label">Alternator Charger</span>
+                    <span class="state">Connected</span>
+                  </span>
+                </div>
+
+                <div>
+                  <div class="clock">14 : 22</div>
+                  <div class="meta-row">
+                    <span>On <b>4 h 36 min</b></span>
+                    <span>Updated <b>1 s ago</b></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Main grid -->
+              <div class="tab-main">
+
+                <!-- HERO column -->
+                <div class="tab-hero">
+                  <span class="lbl"><span class="dot"></span><span class="device">Delta 3 Plus</span> · battery state of charge</span>
+
+                  <div class="tab-hero-value">
+                    <span class="v">98.6</span>
+                    <span class="u">%</span>
+                  </div>
+
+                  <div class="tab-hero-meta">
+                    <span class="pill"><span class="glyph"></span>Charging from alternator</span>
+                    <div class="ttf">
+                      <small>Time to full @ +245 W</small>
+                      3 h 20 min
+                    </div>
+                  </div>
+
+                  <!-- Net power horizontal strip -->
+                  <div class="net-strip">
+                    <div class="net-lbl">
+                      Net power
+                      <b>Battery filling</b>
+                    </div>
+                    <div>
+                      <div class="net-bar">
+                        <div class="ticks">
+                          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                        </div>
+                        <div class="midline"></div>
+                        <div class="fill"></div>
+                      </div>
+                      <div class="scale">
+                        <span>−1500 W</span>
+                        <span>0</span>
+                        <span>+1500 W</span>
+                      </div>
+                    </div>
+                    <div class="net-num">
+                      +245
+                      <span class="u">W</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TILE column -->
+                <div class="tab-tiles">
+
+                  <!-- Alternator toggle: wide -->
+                  <div class="tile tile--alt tile--toggle is-on tile--span2">
+                    <div class="tile-label">
+                      Alternator charger
+                      <span class="tag mono">state</span>
+                    </div>
+                    <div class="tile-foot" style="margin-top: 14px;">
+                      <span class="toggle-state" style="font-size: 38px; line-height: 1.1;">Battery maintenance</span>
+                      <div class="m3-switch m3-switch--lg is-on" role="switch" aria-checked="true" aria-label="Alternator charging"><span class="thumb"></span></div>
+                    </div>
+                  </div>
+
+                  <!-- Delta 3 Plus port outputs (USB + AC) -->
+                  <div class="tile tile--span2">
+                    <div class="tile-label">Delta 3 Plus · port outputs</div>
+                    <div class="port-toggles">
+                      <div class="port-row is-on">
+                        <div class="meta">
+                          <div class="l">USB ports</div>
+                          <div class="port-state">On</div>
+                        </div>
+                        <div class="m3-switch m3-switch--lg is-on" role="switch" aria-checked="true" aria-label="USB output"><span class="thumb"></span></div>
+                      </div>
+                      <div class="sep"></div>
+                      <div class="port-row is-on">
+                        <div class="meta">
+                          <div class="l">AC ports</div>
+                          <div class="port-state">On</div>
+                        </div>
+                        <div class="m3-switch m3-switch--lg is-on" role="switch" aria-checked="true" aria-label="AC output"><span class="thumb"></span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- In / Out: wide tile -->
+                  <div class="tile tile--span2">
+                    <div class="tile-label">Power station throughput</div>
+                    <div class="inline-mini">
+                      <div class="col">
+                        <div class="l">Input <span style="color: var(--positive); margin-left: 6px;">▲</span></div>
+                        <div class="v in">412<span class="u">W</span></div>
+                      </div>
+                      <div class="sep"></div>
+                      <div class="col">
+                        <div class="l">Output <span style="color: var(--negative); margin-left: 6px;">▼</span></div>
+                        <div class="v out">167<span class="u">W</span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Alt DC W -->
+                  <div class="tile">
+                    <div class="tile-label">Alternator DC</div>
+                    <div class="tile-value">
+                      <span class="v">412</span>
+                      <span class="u">W</span>
+                    </div>
+                  </div>
+
+                  <!-- Car battery V -->
+                  <div class="tile">
+                    <div class="tile-label">Car battery</div>
+                    <div class="tile-value">
+                      <span class="v">12.6</span>
+                      <span class="u">V</span>
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         FRAME 02 — Alternator idle · Start charging available
+         ============================================================ -->
+    <div class="frames single" style="margin-top: 32px;">
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">02</span> Idle · start charging available</div>
+
+        <div class="tablet">
+          <span class="tablet-cam" aria-hidden></span>
+          <div class="tablet-screen">
+            <div class="tablet-app">
+
+              <div class="tab-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+
+                <div class="device-rail">
+                  <span class="chip chip--ok">
+                    <span class="dot"></span>
+                    <span class="label">Delta 3 Plus</span>
+                    <span class="state">Connected</span>
+                  </span>
+                  <span class="chip chip--ok">
+                    <span class="dot"></span>
+                    <span class="label">Alternator Charger</span>
+                    <span class="state">Connected</span>
+                  </span>
+                </div>
+
+                <div>
+                  <div class="clock">14 : 22</div>
+                  <div class="meta-row">
+                    <span>On <b>0 h 24 min</b></span>
+                    <span>Updated <b>1 s ago</b></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tab-main">
+
+                <div class="tab-hero">
+                  <span class="lbl">
+                    <span class="dot" style="background: var(--muted); box-shadow: none;"></span>
+                    <span class="device">Delta 3 Plus</span> · battery state of charge
+                  </span>
+
+                  <div class="tab-hero-value">
+                    <span class="v">64.0</span>
+                    <span class="u">%</span>
+                  </div>
+
+                  <div class="tab-hero-meta">
+                    <span class="pill" style="background: var(--surface-2); color: var(--muted);">
+                      <span class="glyph" style="background: var(--muted); box-shadow: none;"></span>
+                      Not charging
+                    </span>
+                    <div class="ttf">
+                      <small>Time to empty @ −42 W</small>
+                      12 h 40 min
+                    </div>
+                  </div>
+
+                  <div class="net-strip">
+                    <div class="net-lbl">
+                      Net power
+                      <b>Battery draining</b>
+                    </div>
+                    <div>
+                      <div class="net-bar">
+                        <div class="ticks">
+                          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                        </div>
+                        <div class="midline"></div>
+                        <div class="fill" style="left: auto; right: 50%; width: 4%; background: linear-gradient(270deg, oklch(40% 0.10 50) 0%, var(--negative) 100%); box-shadow: 0 0 24px -4px oklch(74% 0.18 50 / 0.4);"></div>
+                      </div>
+                      <div class="scale">
+                        <span>−1500 W</span>
+                        <span>0</span>
+                        <span>+1500 W</span>
+                      </div>
+                    </div>
+                    <div class="net-num" style="color: var(--negative);">
+                      −42
+                      <span class="u">W</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tab-tiles">
+
+                  <!-- Alt toggle: OFF (Idle) -->
+                  <div class="tile tile--alt tile--toggle is-off tile--span2">
+                    <div class="tile-label">
+                      Alternator charger
+                      <span class="tag mono">state</span>
+                    </div>
+                    <div class="tile-foot" style="margin-top: 14px;">
+                      <span class="toggle-state" style="font-size: 52px; line-height: 1.05;">Idle</span>
+                      <div class="m3-switch m3-switch--lg" role="switch" aria-checked="false" aria-label="Alternator charging"><span class="thumb"></span></div>
+                    </div>
+                    <p style="margin: 14px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45;">Engages the alternator to draw from the <b style="color: var(--fg); font-weight: 500;">car battery</b> while the engine is running. Confirms before starting.</p>
+                  </div>
+
+                  <!-- Port outputs: USB off, AC on (Glacier fridge) -->
+                  <div class="tile tile--span2">
+                    <div class="tile-label">Delta 3 Plus · port outputs</div>
+                    <div class="port-toggles">
+                      <div class="port-row is-off">
+                        <div class="meta">
+                          <div class="l">USB ports</div>
+                          <div class="port-state">Off</div>
+                        </div>
+                        <div class="m3-switch m3-switch--lg" role="switch" aria-checked="false" aria-label="USB output"><span class="thumb"></span></div>
+                      </div>
+                      <div class="sep"></div>
+                      <div class="port-row is-on">
+                        <div class="meta">
+                          <div class="l">AC ports</div>
+                          <div class="port-state">On</div>
+                        </div>
+                        <div class="m3-switch m3-switch--lg is-on" role="switch" aria-checked="true" aria-label="AC output"><span class="thumb"></span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="tile tile--span2">
+                    <div class="tile-label">Power station throughput</div>
+                    <div class="inline-mini">
+                      <div class="col">
+                        <div class="l">Input <span style="color: var(--muted); margin-left: 6px;">—</span></div>
+                        <div class="v" style="color: var(--subtle);">0<span class="u">W</span></div>
+                      </div>
+                      <div class="sep"></div>
+                      <div class="col">
+                        <div class="l">Output <span style="color: var(--negative); margin-left: 6px;">▼</span></div>
+                        <div class="v out">42<span class="u">W</span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="tile">
+                    <div class="tile-label">Alternator DC</div>
+                    <div class="tile-value">
+                      <span class="v" style="color: var(--subtle);">0</span>
+                      <span class="u">W</span>
+                    </div>
+                  </div>
+
+                  <div class="tile">
+                    <div class="tile-label">Car battery</div>
+                    <div class="tile-value">
+                      <span class="v">12.4</span>
+                      <span class="u">V</span>
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         FRAME 03 — Confirm dialog open
+         ============================================================ -->
+    <div class="frames single" style="margin-top: 32px;">
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">03</span> Confirm · Material 3 dialog</div>
+
+        <div class="tablet">
+          <span class="tablet-cam" aria-hidden></span>
+          <div class="tablet-screen" style="position: relative;">
+            <div class="tablet-app">
+
+              <div class="tab-top">
+                <span class="wordmark"><span class="mark">W</span>Wattson</span>
+                <div class="device-rail">
+                  <span class="chip chip--ok">
+                    <span class="dot"></span>
+                    <span class="label">Delta 3 Plus</span>
+                    <span class="state">Connected</span>
+                  </span>
+                  <span class="chip chip--ok">
+                    <span class="dot"></span>
+                    <span class="label">Alternator Charger</span>
+                    <span class="state">Connected</span>
+                  </span>
+                </div>
+                <div>
+                  <div class="clock">14 : 22</div>
+                  <div class="meta-row">
+                    <span>On <b>0 h 24 min</b></span>
+                    <span>Updated <b>1 s ago</b></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tab-main">
+
+                <div class="tab-hero">
+                  <span class="lbl">
+                    <span class="dot" style="background: var(--muted); box-shadow: none;"></span>
+                    <span class="device">Delta 3 Plus</span> · battery state of charge
+                  </span>
+                  <div class="tab-hero-value">
+                    <span class="v">64.0</span>
+                    <span class="u">%</span>
+                  </div>
+                  <div class="tab-hero-meta">
+                    <span class="pill" style="background: var(--surface-2); color: var(--muted);">
+                      <span class="glyph" style="background: var(--muted); box-shadow: none;"></span>
+                      Not charging
+                    </span>
+                    <div class="ttf">
+                      <small>Time to empty @ −42 W</small>
+                      12 h 40 min
+                    </div>
+                  </div>
+                  <div class="net-strip">
+                    <div class="net-lbl">
+                      Net power
+                      <b>Battery draining</b>
+                    </div>
+                    <div>
+                      <div class="net-bar">
+                        <div class="ticks">
+                          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                        </div>
+                        <div class="midline"></div>
+                        <div class="fill" style="left: auto; right: 50%; width: 4%; background: linear-gradient(270deg, oklch(40% 0.10 50) 0%, var(--negative) 100%);"></div>
+                      </div>
+                      <div class="scale">
+                        <span>−1500 W</span>
+                        <span>0</span>
+                        <span>+1500 W</span>
+                      </div>
+                    </div>
+                    <div class="net-num" style="color: var(--negative);">
+                      −42
+                      <span class="u">W</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tab-tiles">
+                  <div class="tile tile--alt tile--toggle is-off tile--span2">
+                    <div class="tile-label">Alternator charger <span class="tag mono">state</span></div>
+                    <div class="tile-foot" style="margin-top: 14px;">
+                      <span class="toggle-state" style="font-size: 52px; line-height: 1.05;">Idle</span>
+                      <div class="m3-switch m3-switch--lg" role="switch" aria-checked="false"><span class="thumb"></span></div>
+                    </div>
+                  </div>
+                  <div class="tile tile--span2">
+                    <div class="tile-label">Delta 3 Plus · port outputs</div>
+                    <div class="port-toggles">
+                      <div class="port-row is-off">
+                        <div class="meta"><div class="l">USB ports</div><div class="port-state">Off</div></div>
+                        <div class="m3-switch m3-switch--lg" role="switch" aria-checked="false"><span class="thumb"></span></div>
+                      </div>
+                      <div class="sep"></div>
+                      <div class="port-row is-on">
+                        <div class="meta"><div class="l">AC ports</div><div class="port-state">On</div></div>
+                        <div class="m3-switch m3-switch--lg is-on" role="switch" aria-checked="true"><span class="thumb"></span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tile tile--span2">
+                    <div class="tile-label">Power station throughput</div>
+                    <div class="inline-mini">
+                      <div class="col">
+                        <div class="l">Input</div>
+                        <div class="v" style="color: var(--subtle);">0<span class="u">W</span></div>
+                      </div>
+                      <div class="sep"></div>
+                      <div class="col">
+                        <div class="l">Output</div>
+                        <div class="v out">42<span class="u">W</span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Alternator DC</div>
+                    <div class="tile-value"><span class="v" style="color: var(--subtle);">0</span><span class="u">W</span></div>
+                  </div>
+                  <div class="tile">
+                    <div class="tile-label">Car battery</div>
+                    <div class="tile-value"><span class="v">12.4</span><span class="u">V</span></div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- Scrim + dialog overlay -->
+            <div class="tab-scrim" aria-hidden="true"></div>
+            <div class="tab-dialog" role="dialog" aria-modal="true" aria-labelledby="td-title">
+              <div class="dlg-ic" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M13 2L4 14h7l-1 8 9-12h-7z"/>
+                </svg>
+              </div>
+              <h2 id="td-title">Start charging Delta 3 Plus from the alternator?</h2>
+              <p>The alternator charger will draw from the <b style="color: var(--fg); font-weight: 500;">car battery</b> while the engine is running, and stop automatically when the Delta 3 Plus is full.</p>
+              <div class="dlg-actions">
+                <button class="dlg-btn dlg-btn--ghost" type="button">Cancel</button>
+                <button class="dlg-btn dlg-btn--primary" type="button">
+                  <span class="ic-play-lg" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>
+                  </span>
+                  Start charging
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         Specs notes
+         ============================================================ -->
+    <section style="max-width: 1500px; margin: 56px auto 0; padding: 32px 0 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px;">
+      <div>
+        <div class="eyebrow" style="color: var(--accent); margin-bottom: 12px;"><span class="dot" style="background: var(--accent);"></span>Hero size</div>
+        <p>Battery % rendered at <span class="mono">296 px</span> — readable from ~3 m across a camper. Mono with <span class="mono">tabular-nums</span> so 9.8 → 100.0 doesn't shove the layout.</p>
+      </div>
+      <div>
+        <div class="eyebrow" style="color: var(--accent); margin-bottom: 12px;"><span class="dot" style="background: var(--accent);"></span>AMOLED</div>
+        <p>Background is true <span class="mono">oklch(8 % 0.005 240)</span>. Surfaces stay within a 6-step tonal band so the panel can sit on a wall for hours without flicker fatigue.</p>
+      </div>
+      <div>
+        <div class="eyebrow" style="color: var(--accent); margin-bottom: 12px;"><span class="dot" style="background: var(--accent);"></span>Connection at a glance</div>
+        <p>The same chip system as the phone, sized up. Reconnecting tints the dot amber and pulses; the warning hint about "another app holding the link" surfaces inline above the hero only when needed.</p>
+      </div>
+      <div>
+        <div class="eyebrow" style="color: var(--accent); margin-bottom: 12px;"><span class="dot" style="background: var(--accent);"></span>Calm motion</div>
+        <p>Nothing on screen moves except the values themselves. No carousels, no auto-rotation, no decorative animation. Net-power bar fills toward whichever side the sign points to.</p>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

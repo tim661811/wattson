@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wattson · Onboarding & login</title>
+  <link rel="stylesheet" href="assets/wattson.css" />
+  <style>
+    /* Onboarding-specific composition */
+    .login-screen {
+      padding: 24px 22px 16px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 0;
+    }
+    .login-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      font-size: 22px;
+      margin-top: 4px;
+    }
+    .login-mark .mark {
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent) 0%, oklch(58% 0.16 250) 100%);
+      display: grid; place-items: center;
+      font-family: var(--font-mono);
+      color: var(--accent-ink);
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .login-tagline {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      margin: 14px 0 28px;
+      max-width: 30ch;
+    }
+
+    .form-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .reassurance {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 14px 0 0;
+    }
+    .reassurance b { color: var(--fg); font-weight: 500; }
+
+    .alt-path {
+      margin-top: auto;
+      padding-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .alt-link {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--r-md);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+    .alt-link .why { color: var(--subtle); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .alt-link .chev { color: var(--muted); font-family: var(--font-mono); font-size: 14px; }
+
+    .foot {
+      text-align: center;
+      color: var(--subtle);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 14px 0 4px;
+    }
+    .foot .sep { color: var(--faint); margin: 0 8px; }
+
+    /* User ID path */
+    .userid-back {
+      align-self: flex-start;
+      background: transparent;
+      border: 0;
+      padding: 6px 0;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .userid-back::before { content: '←'; font-family: var(--font-body); }
+
+    .userid-header h2 {
+      font-size: 22px;
+      margin: 4px 0 12px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .userid-header p {
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.55;
+      margin: 0 0 24px;
+      max-width: 30ch;
+    }
+
+    /* Permission step */
+    .perm {
+      padding: 30px 22px 16px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .perm .step-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+    .perm .step-eyebrow .num {
+      padding: 3px 7px;
+      border-radius: var(--r-sm);
+      background: oklch(72% 0.14 230 / 0.12);
+      color: var(--accent);
+    }
+    .perm h2 {
+      font-size: 26px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      font-weight: 600;
+      margin: 0 0 16px;
+      color: var(--fg-strong);
+    }
+    .perm-lede {
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.55;
+      margin: 0 0 22px;
+    }
+    .perm-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .perm-list li {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      font-size: 13px;
+      color: var(--fg);
+    }
+    .perm-list li .icn {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: var(--surface-3);
+      display: grid; place-items: center;
+      color: var(--accent);
+    }
+    .perm-list li b { display: block; font-weight: 500; font-size: 13px; margin-bottom: 2px; }
+    .perm-list li span.cap {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .perm .why {
+      font-size: 12px;
+      color: var(--subtle);
+      margin-top: 14px;
+      text-align: center;
+      font-family: var(--font-mono);
+      letter-spacing: 0.06em;
+    }
+
+    /* Success splash before permissions */
+    .ok-pill {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--r-full);
+      background: oklch(72% 0.18 150 / 0.14);
+      color: var(--positive);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    .ok-pill .check {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--positive);
+      color: var(--bg);
+      display: grid; place-items: center;
+      font-size: 9px;
+      font-weight: 800;
+    }
+
+    /* Icon paths */
+    .ic { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <header class="stage-head">
+      <div>
+        <span class="crumb">Wattson · 01 / 03 · Onboarding & login</span>
+        <h1>Log in once. Then the cloud goes away.</h1>
+        <p>The only moment Wattson touches the internet — sign in to EcoFlow once, fetch the account User ID, and forget the network forever. Five Android phone states cover the full one-time onboarding path.</p>
+      </div>
+      <div class="stage-meta">
+        <div><b>Android · Material 3</b></div>
+        <div>Pixel · 392 × 824 · Dark</div>
+      </div>
+    </header>
+
+    <section class="frames cols-3" style="grid-template-columns: repeat(3, max-content);">
+
+      <!-- ============================================================
+           FRAME 1 — Login default (collapsed User ID path)
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">01</span> Default · ready</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+              <div class="login-screen">
+                <div class="login-mark">
+                  <span class="mark">W</span>
+                  Wattson
+                </div>
+                <p class="login-tagline">Your EcoFlow gear, live over Bluetooth. No cloud, no signal needed.</p>
+
+                <form class="form-card" onsubmit="return false">
+                  <label class="field">
+                    <span class="field-label">Email or phone</span>
+                    <div class="input">
+                      <input type="text" inputmode="email" placeholder="you@camper.life" />
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Password</span>
+                    <div class="input-row">
+                      <input type="password" placeholder="••••••••" />
+                      <button type="button" class="toggle">Show</button>
+                    </div>
+                  </label>
+                  <button class="btn" type="submit">Log in</button>
+                  <p class="reassurance">
+                    <b>Signed in once.</b> We fetch your account User ID, then forget your credentials. Everything after this lives on this phone, fully offline.
+                  </p>
+                </form>
+
+                <div class="alt-path">
+                  <button class="alt-link" type="button">
+                    <span>I already know my User ID</span>
+                    <span class="chev">›</span>
+                  </button>
+                  <div class="foot">Offline-first <span class="sep">·</span> No telemetry <span class="sep">·</span> v0.1</div>
+                </div>
+              </div>
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 2 — Busy state (login in flight)
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">02</span> Logging in…</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+              <div class="login-screen">
+                <div class="login-mark">
+                  <span class="mark">W</span>
+                  Wattson
+                </div>
+                <p class="login-tagline">Your EcoFlow gear, live over Bluetooth. No cloud, no signal needed.</p>
+
+                <form class="form-card" onsubmit="return false">
+                  <label class="field">
+                    <span class="field-label">Email or phone</span>
+                    <div class="input">
+                      <input type="text" value="tim@vandeven.studio" disabled />
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Password</span>
+                    <div class="input-row">
+                      <input type="password" value="••••••••••" disabled />
+                      <button type="button" class="toggle" disabled>Show</button>
+                    </div>
+                  </label>
+                  <button class="btn is-busy" type="button" disabled>
+                    <span class="spinner" aria-hidden></span>
+                    Logging in to EcoFlow…
+                  </button>
+                  <p class="reassurance">
+                    Contacting <b>api.ecoflow.com</b> · fetching User ID …
+                  </p>
+                </form>
+
+                <div class="alt-path">
+                  <button class="alt-link" type="button" disabled style="opacity: 0.5;">
+                    <span>I already know my User ID</span>
+                    <span class="chev">›</span>
+                  </button>
+                  <div class="foot">Offline-first <span class="sep">·</span> No telemetry <span class="sep">·</span> v0.1</div>
+                </div>
+              </div>
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 3 — Error (Password error)
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">03</span> Login error</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+              <div class="login-screen">
+                <div class="login-mark">
+                  <span class="mark">W</span>
+                  Wattson
+                </div>
+                <p class="login-tagline">Your EcoFlow gear, live over Bluetooth. No cloud, no signal needed.</p>
+
+                <form class="form-card" onsubmit="return false">
+                  <label class="field">
+                    <span class="field-label">Email or phone</span>
+                    <div class="input">
+                      <input type="text" value="tim@vandeven.studio" />
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Password</span>
+                    <div class="input-row" style="border-color: var(--warning-dim);">
+                      <input type="password" value="••••" />
+                      <button type="button" class="toggle">Show</button>
+                    </div>
+                  </label>
+
+                  <div class="note note--warn" style="margin: 4px 0 14px;">
+                    <b>Password error.</b> EcoFlow rejected this email + password combination. Try again, or use your User ID below.
+                  </div>
+
+                  <button class="btn" type="submit">Try again</button>
+
+                  <p class="reassurance">
+                    You can keep going offline at any time — Wattson only needs to talk to EcoFlow once.
+                  </p>
+                </form>
+
+                <div class="alt-path">
+                  <button class="alt-link" type="button">
+                    <span>I already know my User ID</span>
+                    <span class="chev">›</span>
+                  </button>
+                  <div class="foot">Offline-first <span class="sep">·</span> No telemetry <span class="sep">·</span> v0.1</div>
+                </div>
+              </div>
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 4 — User ID expanded (fallback path)
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">04</span> User ID fallback</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+              <div class="login-screen">
+                <button class="userid-back" type="button">Back to login</button>
+
+                <div class="userid-header">
+                  <h2>Paste your User ID</h2>
+                  <p>For when you already have the ID from somewhere else — or when the EcoFlow login API isn't reachable. We use it to derive the device pairing key on this phone.</p>
+                </div>
+
+                <form class="form-card" onsubmit="return false">
+                  <label class="field">
+                    <span class="field-label">EcoFlow User ID</span>
+                    <div class="input">
+                      <input type="text" placeholder="ef_8b4c·····5a9d" autocapitalize="off" autocomplete="off" />
+                    </div>
+                  </label>
+                  <button class="btn" type="submit">Save User ID</button>
+                  <p class="reassurance">
+                    Stored locally on this phone only. No login call to EcoFlow happens on this path.
+                  </p>
+                </form>
+
+                <div class="alt-path">
+                  <div class="note">
+                    <b>Where to find it.</b> EcoFlow app → Profile → tap the avatar → User ID copied to clipboard.
+                  </div>
+                  <div class="foot">Offline-first <span class="sep">·</span> No telemetry <span class="sep">·</span> v0.1</div>
+                </div>
+              </div>
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           FRAME 5 — Permission step (post-login)
+           ============================================================ -->
+      <div class="frames-wrap">
+        <div class="frame-label"><span class="num">05</span> Permissions · final step</div>
+        <div class="phone">
+          <span class="punch"></span>
+          <div class="phone-screen">
+            <div class="statusbar">
+              <span>9:42</span>
+              <span class="right">
+                <svg viewBox="0 0 14 10" aria-hidden><path d="M0 9h2V5H0v4zm4 0h2V3H4v6zm4 0h2V1H8v8zm4 0h2V0h-2v9z"/></svg>
+                <svg class="battery" viewBox="0 0 22 10" aria-hidden>
+                  <rect x="0.5" y="0.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.45"/>
+                  <rect x="19" y="3" width="1.5" height="4" rx="0.4" fill="currentColor" fill-opacity="0.45"/>
+                  <rect x="2" y="2" width="13" height="6" rx="1"/>
+                </svg>
+              </span>
+            </div>
+            <div class="app">
+              <div class="perm">
+                <span class="ok-pill"><span class="check">✓</span> Signed in</span>
+
+                <div class="step-eyebrow"><span class="num">Step 2 of 2</span> Final setup</div>
+
+                <h2>Keep the connection<br>alive while you drive.</h2>
+
+                <p class="perm-lede">
+                  Android cuts background apps to save battery. To keep reading your EcoFlow gear with the screen off, Wattson needs to run a small persistent notification.
+                </p>
+
+                <ul class="perm-list">
+                  <li>
+                    <span class="icn">
+                      <svg class="ic" viewBox="0 0 24 24"><path d="M7 4l10 8-10 8M7 14v2l4-2M7 6v2l4 2"/></svg>
+                    </span>
+                    <div>
+                      <b>Bluetooth · nearby devices</b>
+                      <span class="cap">To talk to your Delta 3 Plus and alternator charger</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="icn">
+                      <svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9zM10 21a2 2 0 004 0"/></svg>
+                    </span>
+                    <div>
+                      <b>Notifications</b>
+                      <span class="cap">One persistent tile · no alerts, no badges, no ads</span>
+                    </div>
+                  </li>
+                </ul>
+
+                <button class="btn" type="button">Continue</button>
+
+                <p class="why">Granted once · revocable in Settings anytime</p>
+              </div>
+            </div>
+            <nav class="navbar"><span class="pill"></span></nav>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // Light interaction: toggle show/hide on every password field independently
+    document.querySelectorAll('.input-row .toggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        var input = btn.parentElement.querySelector('input');
+        if (!input) return;
+        var hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        btn.textContent = hidden ? 'Hide' : 'Show';
+      });
+    });
+  </script>
+</body>
+</html>

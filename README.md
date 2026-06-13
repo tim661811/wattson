@@ -8,10 +8,13 @@ It exists because EcoFlow's own Android Auto integration is unreliable and never
 
 ## Status
 
-Early but real: the protocol port is proven against actual hardware. The BLE handshake,
-session crypto, and live battery decode all work on a real Delta 3 Plus (Phase 1 spike app).
-See `docs/design/2026-06-03-architecture.md` for the full design and
-`docs/design/phase-1-progress.md` for current state.
+Phone/tablet v1 (read-only) is code-complete: both devices (Delta 3 Plus + Alternator
+Charger) decode through the device-handler registry, a foreground service keeps the BLE
+links alive with reconnect backoff, onboarding logs into EcoFlow once and stores the User
+ID encrypted, and a designed dark dashboard renders live tiles on phone and tablet. The
+protocol port is proven against actual hardware (Phase 1); the Phase 2 on-device pass is
+the remaining verification step. See `docs/design/2026-06-03-architecture.md` for the full
+design and `docs/design/phase-2-progress.md` for current state.
 
 ## How it works (short version)
 

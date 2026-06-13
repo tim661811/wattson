@@ -27,3 +27,10 @@ every user) shipped by the upstream project; it is not a secret.
 Wattson is licensed under the Apache License 2.0 (see LICENSE), the same
 license as the projects it derives from. This NOTICE is retained to satisfy
 Apache-2.0 attribution requirements.
+
+--------------------------------------------------------------------------------
+
+This product bundles the JetBrains Mono typeface
+(https://github.com/JetBrains/JetBrainsMono), Copyright 2020 The JetBrains Mono
+Project Authors, licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org). The font files are at app/src/main/res/font/.

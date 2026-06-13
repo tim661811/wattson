@@ -12,14 +12,19 @@ import dev.wattson.protocol.ProtobufReader
  * (Apache-2.0; see NOTICE) and are validated against real Phase 0 captures in
  * `Delta3PlusHandlerTest`.
  *
- * The handler receives an already-decrypted, de-XORed [Packet] (the caller runs
- * `Packet.fromBytes(.., isXor = true)`); it owns the protobuf decode, not the
- * transport.
+ * The handler receives raw decrypted frame bytes from `Session.receiveRaw` and owns
+ * the XOR unmasking: `Packet.fromBytes(frame, isXor = true)` runs inside [parse],
+ * not at the call site.
  */
-class Delta3PlusHandler {
-    fun matches(serial: String): Boolean = SERIAL_PREFIXES.any { serial.startsWith(it) }
+class Delta3PlusHandler : DeviceHandler {
+    override val deviceId = "delta-3-plus"
+    override val displayName = "Delta 3 Plus"
 
-    fun parse(packet: Packet): List<Reading> {
+    override fun matches(serial: String): Boolean = SERIAL_PREFIXES.any { serial.startsWith(it) }
+
+    override fun parse(frame: ByteArray): List<Reading> {
+        // The version-19 heartbeat payload is XOR-masked with seq[0]; fromBytes undoes it.
+        val packet = Packet.fromBytes(frame, isXor = true) ?: return emptyList()
         if (packet.src != HEARTBEAT_SRC || packet.cmdSet != HEARTBEAT_CMD_SET || packet.cmdId != HEARTBEAT_CMD_ID) {
             return emptyList()
         }
