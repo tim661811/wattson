@@ -1,6 +1,8 @@
 package dev.wattson.dashboard
 
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /**
  * Display formatting for reading values. Locale.ROOT on purpose: the Phase 1
@@ -22,6 +24,17 @@ object ReadingFormat {
         } else {
             String.format(Locale.ROOT, "%.1f", rawValue)
         }
+
+    /** Net flow on the car: whole watts with an explicit sign, neither sign at zero. */
+    fun signedWatts(rawValue: Double): String {
+        val whole = rawValue.roundToLong()
+        val sign = when {
+            whole > 0 -> "+"
+            whole < 0 -> "-"
+            else -> ""
+        }
+        return "$sign${abs(whole)} W"
+    }
 
     fun minutes(rawMinutes: Double): String {
         val totalMinutes = rawMinutes.toLong()
