@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import dev.wattson.dashboard.DefaultDashboardGenerator
 import dev.wattson.dashboard.PowerFlow
 import dev.wattson.dashboard.PowerFlowClassifier
 import dev.wattson.dashboard.ReadingFormat
+import dev.wattson.dashboard.Staleness
 import dev.wattson.dashboard.Tile
 import dev.wattson.handler.Reading
 import dev.wattson.state.ConnectionPhase
@@ -84,6 +86,16 @@ private val dashboardTileShape = RoundedCornerShape(18.dp)
 fun DashboardScreen(stateStore: DeviceFleetStateStore, expanded: Boolean = false) {
     val colors = LocalWattsonColors.current
     val devices by stateStore.devices.collectAsState()
+
+    // One-second clock so the staleness age on the phone hero climbs live while a
+    // reading is frozen. Driven independently of reading updates: the whole point
+    // is to advance even when no new reading arrives.
+    val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
+        while (true) {
+            value = System.currentTimeMillis()
+            kotlinx.coroutines.delay(1_000L)
+        }
+    }
 
     val flatReadings = remember(devices) { DeviceFleetStateStore.flattenReadings(devices) }
     // Keyed on the key SET on purpose: the tile list only changes when a reading
@@ -119,6 +131,7 @@ fun DashboardScreen(stateStore: DeviceFleetStateStore, expanded: Boolean = false
                 tiles = dashboard.tiles,
                 flatReadings = flatReadings,
                 devices = devices,
+                nowMillis = nowMillis,
             )
         }
     }
@@ -399,8 +412,16 @@ private fun TileGrid(
     tiles: List<Tile>,
     flatReadings: Map<String, Reading>,
     devices: Map<String, DeviceState>,
+    nowMillis: Long,
 ) {
     val filteredTiles = filterContextualRemainingTime(tiles, flatReadings)
+
+    // The hero marks the Delta's reading stale once it freezes past the threshold
+    // while the link stays nominally up. Computed here (not inside the lazy item)
+    // so the "Ns STALE" counter recomposes with each clock tick.
+    val deltaState = devices.values.find { device -> device.deviceId == "delta-3-plus" }
+    val deltaStale = Staleness.isStale(deltaState?.lastReadingAt, nowMillis)
+    val deltaAgeSeconds = Staleness.ageSeconds(deltaState?.lastReadingAt, nowMillis)
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -417,7 +438,12 @@ private fun TileGrid(
             val isHero = tile.boundReadingKeys.firstOrNull() == KEY_BATTERY_SOC
 
             if (isHero) {
-                HeroTile(flatReadings = flatReadings, deviceState = deviceStateForTile)
+                HeroTile(
+                    flatReadings = flatReadings,
+                    deviceState = deviceStateForTile,
+                    isStale = deltaStale,
+                    staleAgeSeconds = deltaAgeSeconds,
+                )
             } else if (tile.boundReadingKeys.firstOrNull() == KEY_NET_POWER) {
                 NetPowerTile(flatReadings = flatReadings, deviceState = deviceStateForTile)
             } else {
@@ -910,6 +936,8 @@ private fun TabletScaleLabel(text: String) {
 private fun HeroTile(
     flatReadings: Map<String, Reading>,
     deviceState: DeviceState?,
+    isStale: Boolean,
+    staleAgeSeconds: Long?,
 ) {
     val colors = LocalWattsonColors.current
     val labelScale = TileScale.Phone
@@ -918,6 +946,10 @@ private fun HeroTile(
     val flow = flatReadings[KEY_NET_POWER]?.let { PowerFlowClassifier.classify(it.value) }
 
     val isReconnecting = deviceState?.phase == ConnectionPhase.RECONNECTING
+    // Reconnecting (link dropped) takes precedence over a frozen-reading stale marker
+    // (link nominally up): when the link is gone the "AWAITING LINK" wording is the
+    // honest state, and a live second-counter would imply the reading is merely aging.
+    val showStaleMarker = isStale && !isReconnecting
     val valueColor = if (isReconnecting) colors.muted else colors.foregroundStrong
 
     // Design gradient colors #060C10 to #020405 (the design angles it at 155
@@ -952,14 +984,23 @@ private fun HeroTile(
                     ),
                 )
                 Spacer(modifier = Modifier.weight(1f))
+                // Right slot: the live "Ns STALE" counter when a frozen reading passes
+                // the threshold (matches design frame-03's small stale tag), the plain
+                // "STALE" while reconnecting, otherwise the resting "SOC" label. Both stale
+                // states reuse the warning color the reconnecting tag already established.
+                val rightSlotText = when {
+                    showStaleMarker -> "${staleAgeSeconds}s STALE"
+                    isReconnecting -> "STALE"
+                    else -> "SOC"
+                }
                 Text(
-                    text = if (isReconnecting) "STALE" else "SOC",
+                    text = rightSlotText,
                     style = TextStyle(
                         fontFamily = WattsonMono,
                         fontWeight = FontWeight.Normal,
                         fontSize = labelScale.labelFontSize,
                         letterSpacing = labelScale.labelLetterSpacing,
-                        color = if (isReconnecting) colors.warning else colors.subtle,
+                        color = if (isReconnecting || showStaleMarker) colors.warning else colors.subtle,
                     ),
                 )
             }
