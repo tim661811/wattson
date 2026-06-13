@@ -12,14 +12,13 @@ object DefaultDashboardGenerator {
         Tile(
             type = "status",
             boundReadingKeys = listOf("alternator-charger:charger_mode"),
-            options = mapOf(
+            options = buildMap {
                 // The design titles this tile by the device, not by the reading.
-                "label" to "Alternator charger",
-                "valueLabel.0" to "Idle",
-                "valueLabel.1" to "Charging",
-                "valueLabel.2" to "Battery maintenance",
-                "valueLabel.3" to "Reverse charging",
-            ),
+                put("label", "Alternator charger")
+                // valueLabel.<code> options come from the one ChargerMode source so the
+                // phone and the car can never drift on what mode 2 or 3 means.
+                ChargerMode.entries.forEach { mode -> put("valueLabel.${mode.code}", mode.longLabel) }
+            },
         ),
         numberTile("derived:net_power"),
         numberTile("delta-3-plus:input_power"),

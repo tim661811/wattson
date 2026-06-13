@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.wattson.dashboard.ChargerMode
 import dev.wattson.dashboard.DefaultDashboardGenerator
 import dev.wattson.dashboard.PowerFlow
 import dev.wattson.dashboard.PowerFlowClassifier
@@ -539,10 +540,16 @@ private fun ExpandedTileCanvas(
     }
 }
 
-/** Resolve the charger-mode reading to its display label via the tile's valueLabel options. */
+/** Resolve the charger-mode reading to its display label. */
 private fun chargerModeValue(tile: Tile?, flatReadings: Map<String, Reading>): String? {
     val reading = flatReadings[KEY_ALTERNATOR_MODE] ?: return null
-    return tile?.options?.get("valueLabel.${reading.value.toInt()}") ?: ReadingFormat.value(reading.value)
+    val code = reading.value.toInt()
+    // A tile's explicit valueLabel wins (a shared/imported dashboard may carry custom
+    // wording); ChargerMode is the sensible default when a tile binds the reading without
+    // labels, and the raw number is the last resort for an unknown mode code.
+    return tile?.options?.get("valueLabel.$code")
+        ?: ChargerMode.fromCode(code)?.longLabel
+        ?: ReadingFormat.value(reading.value)
 }
 
 @Composable
