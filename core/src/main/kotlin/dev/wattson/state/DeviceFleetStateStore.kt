@@ -24,6 +24,8 @@ data class DeviceState(
     val statusMessage: String? = null,
     /** Latest value per reading key; heartbeats carry different subsets, so merge. */
     val readings: Map<String, Reading> = emptyMap(),
+    /** Epoch millis of the most recent [onReadings]; null until the first reading. */
+    val lastReadingAt: Long? = null,
 )
 
 /**
@@ -34,7 +36,7 @@ data class DeviceState(
  * threading); the phone, tablet, and (Phase 3) Android Auto surfaces all
  * collect from it, so they can never disagree.
  */
-class DeviceFleetStateStore {
+class DeviceFleetStateStore(private val now: () -> Long = System::currentTimeMillis) {
     private val devicesFlow = MutableStateFlow<Map<String, DeviceState>>(emptyMap())
 
     val devices: StateFlow<Map<String, DeviceState>> = devicesFlow.asStateFlow()
@@ -58,9 +60,13 @@ class DeviceFleetStateStore {
 
     fun onReadings(serial: String, incoming: List<Reading>) {
         if (incoming.isEmpty()) return
+        val stampedAt = now()
         devicesFlow.update { current ->
             val device = current[serial] ?: return@update current
-            current + (serial to device.copy(readings = device.readings + incoming.associateBy { it.key }))
+            current + (serial to device.copy(
+                readings = device.readings + incoming.associateBy { it.key },
+                lastReadingAt = stampedAt,
+            ))
         }
     }
 
