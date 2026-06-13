@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -52,6 +53,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.wattson.dashboard.DefaultDashboardGenerator
+import dev.wattson.dashboard.PowerFlow
+import dev.wattson.dashboard.PowerFlowClassifier
 import dev.wattson.dashboard.ReadingFormat
 import dev.wattson.dashboard.Tile
 import dev.wattson.handler.Reading
@@ -372,19 +375,20 @@ private fun tileSpans2(tile: Tile): Boolean {
 }
 
 /**
- * Only one of the two remaining-time tiles is shown, based on the net power sign
- * (time-to-full while filling or unknown, time-to-empty while draining).
+ * Time-to-full shows only while charging, time-to-empty only while draining;
+ * when the flow is STEADY (net ~0) neither is meaningful, so both are dropped.
+ * Absent net power keeps time-to-full as the harmless default.
  */
 private fun filterContextualRemainingTime(
     tiles: List<Tile>,
     flatReadings: Map<String, Reading>,
 ): List<Tile> {
     val netPower = flatReadings[KEY_NET_POWER]?.value
+    val flow = netPower?.let { PowerFlowClassifier.classify(it) }
     return tiles.filter { tile ->
-        val boundKey = tile.boundReadingKeys.firstOrNull() ?: return@filter true
-        when (boundKey) {
-            KEY_CHARGE_REMAINING -> netPower == null || netPower >= 0.0
-            KEY_DISCHARGE_REMAINING -> netPower != null && netPower < 0.0
+        when (tile.boundReadingKeys.firstOrNull()) {
+            KEY_CHARGE_REMAINING -> flow == null || flow == PowerFlow.CHARGING
+            KEY_DISCHARGE_REMAINING -> flow == PowerFlow.DRAINING
             else -> true
         }
     }
@@ -449,15 +453,15 @@ private fun remainingTimeTag(tile: Tile, flatReadings: Map<String, Reading>): St
 // ---------------------------------------------------------------------------
 
 /**
- * The tablet composition: two macro columns per the tablet design (1.35fr / 1fr).
- * The left pane carries the at-a-distance hero battery value with the alternator
- * state and net power beneath it; the right pane stacks the secondary readings.
- * Same tiles, same data flow as the phone grid; only layout and scale differ.
+ * The tablet composition, hand-matched to the wall-mount design (frame 01), not a
+ * scaled phone grid. Left column (1.35x): the giant SoC hero with the charging
+ * status and time-to-full beneath it, then the net-power bar gauge. Right column:
+ * the alternator state, a grouped input/output throughput tile, and an
+ * alternator-DC / car-battery pair. The design's control toggles (alternator,
+ * USB/AC) are Phase 4 and intentionally absent.
  *
- * Deliberately not scrollable: "expanded" here means the wall-mounted camper
- * tablet the design targets, where everything must be visible at once. A
- * smaller expanded-width device (an unfolded foldable) may clip the bottom
- * tile; that trade-off is accepted for v1.
+ * Deliberately not scrollable: "expanded" means the wall-mounted camper tablet
+ * the design targets, where everything must be visible at once.
  */
 @Composable
 private fun ExpandedTileCanvas(
@@ -465,79 +469,439 @@ private fun ExpandedTileCanvas(
     flatReadings: Map<String, Reading>,
     devices: Map<String, DeviceState>,
 ) {
-    val filteredTiles = filterContextualRemainingTime(tiles, flatReadings)
-    val heroTile = filteredTiles.firstOrNull { it.boundReadingKeys.firstOrNull() == KEY_BATTERY_SOC }
-    val netPowerTile = filteredTiles.firstOrNull { it.boundReadingKeys.firstOrNull() == KEY_NET_POWER }
-    val statusTiles = filteredTiles.filter { it.type == "status" }
-    val secondaryTiles = filteredTiles.filter { tile ->
-        tile !== heroTile && tile !== netPowerTile && tile.type != "status"
-    }
+    val deltaReconnecting = devices.values
+        .firstOrNull { it.deviceId == "delta-3-plus" }?.phase == ConnectionPhase.RECONNECTING
+    val alternatorReconnecting = devices.values
+        .firstOrNull { it.deviceId == "alternator-charger" }?.phase == ConnectionPhase.RECONNECTING
+    val chargerModeTile = tiles.firstOrNull { it.boundReadingKeys.firstOrNull() == KEY_ALTERNATOR_MODE }
 
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 22.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 22.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(
             modifier = Modifier
                 .weight(1.35f)
                 .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            heroTile?.let { tile ->
-                HeroTile(
-                    tile = tile,
-                    flatReadings = flatReadings,
-                    deviceState = deviceForTile(tile, devices),
-                    scale = TileScale.Tablet,
-                    valueFontSize = 168.sp,
-                    unitFontSize = 40.sp,
-                    minHeight = 360.dp,
-                    // Stretch: the design's wall canvas fills the full height.
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            statusTiles.forEach { tile ->
-                RenderTile(
-                    tile = tile,
-                    readingsByKey = flatReadings,
-                    deviceStateForTile = deviceForTile(tile, devices),
-                    scale = TileScale.Tablet,
-                )
-            }
-            netPowerTile?.let { tile ->
-                NetPowerTile(
-                    tile = tile,
-                    flatReadings = flatReadings,
-                    deviceState = deviceForTile(tile, devices),
-                    scale = TileScale.Tablet,
-                    valueFontSize = 56.sp,
-                )
-            }
+            TabletHeroPane(
+                flatReadings = flatReadings,
+                isReconnecting = deltaReconnecting,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            )
+            TabletNetPowerBar(
+                flatReadings = flatReadings,
+                isReconnecting = deltaReconnecting,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            secondaryTiles.forEach { tile ->
-                RenderTile(
-                    tile = tile,
-                    readingsByKey = flatReadings,
-                    deviceStateForTile = deviceForTile(tile, devices),
-                    scale = TileScale.Tablet,
-                    labelTag = remainingTimeTag(tile, flatReadings),
-                    // Equal vertical shares: the design's right rail fills the canvas.
+            TabletStatusTile(
+                label = "ALTERNATOR CHARGER",
+                tag = "STATE",
+                value = chargerModeValue(chargerModeTile, flatReadings),
+                isReconnecting = alternatorReconnecting,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TabletThroughputTile(
+                flatReadings = flatReadings,
+                isReconnecting = deltaReconnecting,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                TabletMetricTile(
+                    label = "ALTERNATOR DC",
+                    reading = flatReadings["alternator-charger:dc_power"],
+                    isReconnecting = alternatorReconnecting,
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxHeight(),
+                )
+                TabletMetricTile(
+                    label = "CAR BATTERY",
+                    reading = flatReadings["alternator-charger:car_battery_voltage"],
+                    isReconnecting = alternatorReconnecting,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
             }
         }
     }
+}
+
+/** Resolve the charger-mode reading to its display label via the tile's valueLabel options. */
+private fun chargerModeValue(tile: Tile?, flatReadings: Map<String, Reading>): String? {
+    val reading = flatReadings[KEY_ALTERNATOR_MODE] ?: return null
+    return tile?.options?.get("valueLabel.${reading.value.toInt()}") ?: ReadingFormat.value(reading.value)
+}
+
+@Composable
+private fun TabletHeroPane(
+    flatReadings: Map<String, Reading>,
+    isReconnecting: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalWattsonColors.current
+    val soc = flatReadings[KEY_BATTERY_SOC]
+    val isCharging = flatReadings[KEY_ALTERNATOR_MODE]?.value == 1.0
+    val chargeRemaining = flatReadings[KEY_CHARGE_REMAINING]
+    val dischargeRemaining = flatReadings[KEY_DISCHARGE_REMAINING]
+    val netPower = flatReadings[KEY_NET_POWER]
+    val flow = netPower?.let { PowerFlowClassifier.classify(it.value) }
+    val heroGradient = Brush.linearGradient(listOf(Color(0xFF060C10), Color(0xFF020405)))
+
+    Box(
+        modifier = modifier
+            .clip(dashboardTileShape)
+            .background(heroGradient)
+            .border(1.dp, colors.border2, dashboardTileShape)
+            .padding(28.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxHeight()) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TabletLabel(if (isReconnecting) "DELTA 3 PLUS · BATTERY" else "DELTA 3 PLUS · BATTERY STATE OF CHARGE")
+                Spacer(modifier = Modifier.weight(1f))
+                if (isReconnecting) TabletLabel("STALE", color = colors.warning)
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            if (soc == null) {
+                SkeletonBlock(width = 280, height = 120)
+            } else {
+                MonoValue(
+                    value = ReadingFormat.value(soc.value),
+                    valueFontSize = 200.sp,
+                    valueColor = if (isReconnecting) colors.muted else colors.foregroundStrong,
+                    unit = "%",
+                    unitFontSize = 56.sp,
+                    letterSpacing = (-8).sp,
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Row(verticalAlignment = Alignment.Bottom) {
+                HeroCap(isReconnecting = isReconnecting, flow = flow, fromAlternator = isCharging)
+                Spacer(modifier = Modifier.weight(1f))
+                // The left column carries the remaining-time block, but only while it
+                // is meaningful (charging -> to full, draining -> to empty; steady has none).
+                val remainingTime = when (flow) {
+                    PowerFlow.CHARGING -> "TIME TO FULL" to chargeRemaining
+                    PowerFlow.DRAINING -> "TIME TO EMPTY" to dischargeRemaining
+                    else -> null
+                }
+                if (remainingTime != null && remainingTime.second != null) {
+                    val (timeLabel, remaining) = remainingTime
+                    Column(horizontalAlignment = Alignment.End) {
+                        val rate = netPower?.let { " @ ${ReadingFormat.value(kotlin.math.abs(it.value))} W" } ?: ""
+                        TabletLabel("$timeLabel$rate")
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = ReadingFormat.minutes(remaining!!.value),
+                            style = TextStyle(
+                                fontFamily = WattsonMono,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 36.sp,
+                                color = if (isReconnecting) colors.subtle else colors.foregroundStrong,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabletNetPowerBar(
+    flatReadings: Map<String, Reading>,
+    isReconnecting: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalWattsonColors.current
+    val netPower = flatReadings[KEY_NET_POWER]
+    val value = netPower?.value ?: 0.0
+    val flow = netFlowVisual(value, colors)
+    // The gauge fill is neutral (no segment) when steady; reconnecting greys it.
+    val isSteady = PowerFlowClassifier.classify(value) == PowerFlow.STEADY
+    val gaugeColor = if (isReconnecting) colors.subtle else flow.color
+
+    TabletCard(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.width(160.dp)) {
+                TabletLabel("NET POWER")
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = when {
+                        netPower == null -> "--"
+                        isReconnecting -> "Paused"
+                        else -> flow.caption
+                    },
+                    style = TextStyle(
+                        fontFamily = FontFamily.Default,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 18.sp,
+                        color = colors.foreground,
+                    ),
+                )
+            }
+            // Center-origin bar gauge: -1500 W .. 0 .. +1500 W. Steady shows no fill.
+            NetPowerGauge(
+                value = if (isSteady) 0.0 else value.coerceIn(-1500.0, 1500.0),
+                fillColor = gaugeColor,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 20.dp),
+            )
+            MonoValue(
+                value = if (netPower == null || isReconnecting) "--" else flow.signedValue,
+                valueFontSize = 52.sp,
+                valueColor = if (isReconnecting) colors.subtle else flow.color,
+                unit = "W",
+                unitFontSize = 20.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NetPowerGauge(value: Double, fillColor: Color, modifier: Modifier = Modifier) {
+    val colors = LocalWattsonColors.current
+    val fraction = (kotlin.math.abs(value) / 1500.0).toFloat().coerceIn(0f, 1f)
+    Column(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(colors.surface3),
+        ) {
+            // Left half holds drain fill (grows leftward from center), right half charge fill.
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    if (value < 0.0 && fraction > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(fillColor),
+                        )
+                    }
+                }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value >= 0.0 && fraction > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(fillColor),
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            TabletScaleLabel("-1500 W")
+            Spacer(modifier = Modifier.weight(1f))
+            TabletScaleLabel("0")
+            Spacer(modifier = Modifier.weight(1f))
+            TabletScaleLabel("+1500 W")
+        }
+    }
+}
+
+@Composable
+private fun TabletStatusTile(
+    label: String,
+    tag: String?,
+    value: String?,
+    isReconnecting: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalWattsonColors.current
+    TabletCard(modifier = modifier) {
+        Column {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TabletLabel(label)
+                if (tag != null) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    TabletLabel(tag, color = colors.subtle)
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            if (value == null) {
+                SkeletonBlock(width = 200, height = 30)
+            } else {
+                Text(
+                    text = value,
+                    style = TextStyle(
+                        fontFamily = FontFamily.Default,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 40.sp,
+                        letterSpacing = (-0.5).sp,
+                        color = if (isReconnecting) colors.subtle else colors.foregroundStrong,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabletThroughputTile(
+    flatReadings: Map<String, Reading>,
+    isReconnecting: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalWattsonColors.current
+    TabletCard(modifier = modifier) {
+        Column {
+            TabletLabel("POWER STATION THROUGHPUT")
+            Spacer(modifier = Modifier.height(24.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                ThroughputHalf(
+                    label = "INPUT",
+                    arrow = "▲",
+                    reading = flatReadings["delta-3-plus:input_power"],
+                    accent = colors.positive,
+                    isReconnecting = isReconnecting,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(56.dp)
+                        .background(colors.border),
+                )
+                ThroughputHalf(
+                    label = "OUTPUT",
+                    arrow = "▼",
+                    reading = flatReadings["delta-3-plus:output_power"],
+                    accent = colors.negative,
+                    isReconnecting = isReconnecting,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThroughputHalf(
+    label: String,
+    arrow: String,
+    reading: Reading?,
+    accent: Color,
+    isReconnecting: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalWattsonColors.current
+    val valueColor = if (isReconnecting) colors.subtle else accent
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TabletLabel(label)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(arrow, style = TextStyle(fontFamily = WattsonMono, fontSize = 9.sp, color = valueColor))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        MonoValue(
+            value = reading?.let { ReadingFormat.value(it.value) } ?: "--",
+            valueFontSize = 44.sp,
+            valueColor = valueColor,
+            unit = "W",
+            unitFontSize = 16.sp,
+        )
+    }
+}
+
+@Composable
+private fun TabletMetricTile(
+    label: String,
+    reading: Reading?,
+    isReconnecting: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalWattsonColors.current
+    TabletCard(modifier = modifier) {
+        // Top-aligned like the design: label, then value just beneath it, space below.
+        Column {
+            TabletLabel(label)
+            Spacer(modifier = Modifier.height(16.dp))
+            MonoValue(
+                value = reading?.let { ReadingFormat.value(it.value) } ?: "--",
+                valueFontSize = 52.sp,
+                valueColor = if (isReconnecting) colors.subtle else colors.foregroundStrong,
+                unit = reading?.unit?.takeIf { it.isNotBlank() && it != "min" },
+                unitFontSize = 18.sp,
+            )
+        }
+    }
+}
+
+/** Shared tablet card chrome: surface-1 fill, 1px border, the dashboard radius, 22dp padding. */
+@Composable
+private fun TabletCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val colors = LocalWattsonColors.current
+    Box(
+        modifier = modifier
+            .clip(dashboardTileShape)
+            .background(colors.surface1)
+            .border(1.dp, colors.border, dashboardTileShape)
+            .padding(22.dp),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun TabletLabel(text: String, color: Color = LocalWattsonColors.current.muted) {
+    Text(
+        text = text.uppercase(),
+        style = TextStyle(
+            fontFamily = WattsonMono,
+            fontWeight = FontWeight.Normal,
+            fontSize = 13.sp,
+            letterSpacing = 2.1.sp,
+            color = color,
+        ),
+    )
+}
+
+@Composable
+private fun TabletScaleLabel(text: String) {
+    Text(
+        text = text,
+        style = TextStyle(
+            fontFamily = WattsonMono,
+            fontSize = 10.sp,
+            color = LocalWattsonColors.current.faint,
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -558,6 +922,7 @@ private fun HeroTile(
     val colors = LocalWattsonColors.current
     val reading = flatReadings[KEY_BATTERY_SOC]
     val isChargingFromAlternator = flatReadings[KEY_ALTERNATOR_MODE]?.value == 1.0
+    val flow = flatReadings[KEY_NET_POWER]?.let { PowerFlowClassifier.classify(it.value) }
 
     val isReconnecting = deviceState?.phase == ConnectionPhase.RECONNECTING
     val valueColor = if (isReconnecting) colors.muted else colors.foregroundStrong
@@ -612,49 +977,37 @@ private fun HeroTile(
             if (reading == null) {
                 SkeletonBlock(width = 160, height = 56)
             } else {
-                val formattedValue = ReadingFormat.value(reading.value)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = formattedValue,
-                        style = TextStyle(
-                            fontFamily = WattsonMono,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = valueFontSize,
-                            letterSpacing = (-3.5).sp,
-                            color = valueColor,
-                        ),
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "%",
-                        style = TextStyle(
-                            fontFamily = WattsonMono,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = unitFontSize,
-                            color = colors.muted,
-                        ),
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                }
+                MonoValue(
+                    value = ReadingFormat.value(reading.value),
+                    valueFontSize = valueFontSize,
+                    valueColor = valueColor,
+                    unit = "%",
+                    unitFontSize = unitFontSize,
+                    letterSpacing = (-3.5).sp,
+                )
             }
 
-            // Cap line: charging from alternator or stale reconnect notice
-            if (isReconnecting) {
-                // v1 omission: no live age counter because the store carries no timestamps.
-                HeroCapLine(
-                    text = "LAST READING · AWAITING LINK",
-                    dotColor = colors.warning,
-                    textColor = colors.warning,
-                )
-            } else if (isChargingFromAlternator) {
-                HeroCapLine(
-                    text = "CHARGING FROM ALTERNATOR",
-                    dotColor = colors.positive,
-                    textColor = colors.positive,
-                )
-            }
+            HeroCap(isReconnecting = isReconnecting, flow = flow, fromAlternator = isChargingFromAlternator)
         }
+    }
+}
+
+/**
+ * The hero's status cap, chosen from the connection state and the power flow.
+ * Shared by phone and tablet so the steady/charging/reconnecting wording stays
+ * identical. Draining shows no cap (the battery simply powering loads is the
+ * resting case), matching the design which only ever shows the charging cap.
+ */
+@Composable
+private fun HeroCap(isReconnecting: Boolean, flow: PowerFlow?, fromAlternator: Boolean) {
+    val colors = LocalWattsonColors.current
+    when {
+        isReconnecting -> HeroCapLine("LAST READING · AWAITING LINK", colors.warning, colors.warning)
+        flow == PowerFlow.CHARGING && fromAlternator ->
+            HeroCapLine("CHARGING FROM ALTERNATOR", colors.positive, colors.positive)
+        flow == PowerFlow.CHARGING -> HeroCapLine("CHARGING", colors.positive, colors.positive)
+        flow == PowerFlow.STEADY -> HeroCapLine("HOLDING STEADY", colors.muted, colors.muted)
+        else -> Unit
     }
 }
 
@@ -702,7 +1055,42 @@ private fun HeroCapLine(
 }
 
 // ---------------------------------------------------------------------------
-// Net power tile (span-2, signed value with FILLING / DRAINING tag)
+// Net power flow: one source of truth for sign, color, tag, and caption,
+// shared by the phone net-power tile, the tablet bar, and the hero cap line.
+// ---------------------------------------------------------------------------
+
+private data class NetFlowVisual(
+    val color: Color,
+    val signedValue: String,
+    val tag: String,
+    val caption: String,
+)
+
+private fun netFlowVisual(netPowerWatts: Double, colors: WattsonColors): NetFlowVisual =
+    when (PowerFlowClassifier.classify(netPowerWatts)) {
+        PowerFlow.CHARGING -> NetFlowVisual(
+            color = colors.positive,
+            signedValue = "+" + ReadingFormat.value(netPowerWatts),
+            tag = "FILLING",
+            caption = "Battery filling",
+        )
+        PowerFlow.DRAINING -> NetFlowVisual(
+            color = colors.negative,
+            signedValue = "-" + ReadingFormat.value(kotlin.math.abs(netPowerWatts)),
+            tag = "DRAINING",
+            caption = "Battery draining",
+        )
+        PowerFlow.STEADY -> NetFlowVisual(
+            // Neutral: at ~0 W the battery is holding, not charging or draining.
+            color = colors.foregroundStrong,
+            signedValue = ReadingFormat.value(netPowerWatts),
+            tag = "STEADY",
+            caption = "Battery steady",
+        )
+    }
+
+// ---------------------------------------------------------------------------
+// Net power tile (span-2, signed value with FILLING / DRAINING / STEADY tag)
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -733,69 +1121,30 @@ private fun NetPowerTile(
             if (reading == null) {
                 SkeletonBlock(width = 100, height = 28)
             } else if (isReconnecting) {
-                // Stale: show a dash in subtle color instead of the last known value
-                Text(
-                    text = "-",
-                    style = TextStyle(
-                        fontFamily = WattsonMono,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = valueFontSize,
-                        color = colors.subtle,
-                    ),
-                )
+                MonoValue(value = "--", valueFontSize = valueFontSize, valueColor = colors.subtle, unit = "W")
             } else {
-                val isPositive = reading.value >= 0.0
-                val valueColor = if (isPositive) colors.positive else colors.negative
-                val sign = if (isPositive) "+" else "-"
-                val absFormatted = ReadingFormat.value(kotlin.math.abs(reading.value))
-                val tagText = if (isPositive) "FILLING" else "DRAINING"
-                val tagBackgroundColor = if (isPositive) {
-                    colors.positive.copy(alpha = 0.12f)
-                } else {
-                    colors.negative.copy(alpha = 0.12f)
-                }
-
+                val flow = netFlowVisual(reading.value, colors)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = "$sign$absFormatted",
-                            style = TextStyle(
-                                fontFamily = WattsonMono,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = valueFontSize,
-                                letterSpacing = (-0.02).sp,
-                                color = valueColor,
-                            ),
-                            modifier = Modifier.alignByBaseline(),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "W",
-                            style = TextStyle(
-                                fontFamily = WattsonMono,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 13.sp,
-                                color = colors.muted,
-                            ),
-                            modifier = Modifier.alignByBaseline(),
-                        )
-                    }
-
+                    MonoValue(
+                        value = flow.signedValue,
+                        valueFontSize = valueFontSize,
+                        valueColor = flow.color,
+                        unit = "W",
+                        unitFontSize = 13.sp,
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
-
-                    // FILLING / DRAINING tag
                     Text(
-                        text = tagText,
+                        text = flow.tag,
                         style = TextStyle(
                             fontFamily = WattsonMono,
                             fontWeight = FontWeight.Normal,
                             fontSize = 10.sp,
                             letterSpacing = 1.4.sp,
-                            color = valueColor,
+                            color = flow.color,
                         ),
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .background(tagBackgroundColor)
+                            .background(flow.color.copy(alpha = 0.12f))
                             .padding(horizontal = 7.dp, vertical = 3.dp),
                     )
                 }
@@ -845,6 +1194,9 @@ private fun ScanningState() {
                     color = colors.muted,
                 ),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                // The design caps this copy at ~28ch; without a cap it stretches
+                // across the full tablet width.
+                modifier = Modifier.widthIn(max = 300.dp),
             )
         }
 
@@ -925,7 +1277,8 @@ private fun ScanTips() {
     )
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        // The design caps the tip list width; full-bleed rows on a tablet read wrong.
+        modifier = Modifier.widthIn(max = 360.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         tips.forEach { (number, tipText) ->

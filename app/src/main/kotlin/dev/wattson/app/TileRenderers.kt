@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -169,39 +170,14 @@ private fun NumberTile(
             if (reading == null) {
                 SkeletonBlock(width = 100, height = 28)
             } else {
-                val formattedValue = if (reading.unit == "min") {
-                    ReadingFormat.minutes(reading.value)
-                } else {
-                    ReadingFormat.value(reading.value)
-                }
-                // Baseline-aligned like the hero, so the unit sits next to the number
-                // instead of floating at its top like a superscript.
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = formattedValue,
-                        style = TextStyle(
-                            fontFamily = WattsonMono,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = scale.valueFontSize,
-                            letterSpacing = (-0.02).sp,
-                            color = valueColor,
-                        ),
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                    if (reading.unit.isNotBlank() && reading.unit != "min") {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = reading.unit,
-                            style = TextStyle(
-                                fontFamily = WattsonMono,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = scale.unitFontSize,
-                                color = colors.muted,
-                            ),
-                            modifier = Modifier.alignByBaseline(),
-                        )
-                    }
-                }
+                val isMinutes = reading.unit == "min"
+                MonoValue(
+                    value = if (isMinutes) ReadingFormat.minutes(reading.value) else ReadingFormat.value(reading.value),
+                    valueFontSize = scale.valueFontSize,
+                    valueColor = valueColor,
+                    unit = if (isMinutes) null else reading.unit,
+                    unitFontSize = scale.unitFontSize,
+                )
             }
         }
     }
@@ -261,6 +237,46 @@ private fun StatusTile(
                     ),
                 )
             }
+        }
+    }
+}
+
+/**
+ * A mono numeric value with its unit baseline-aligned beside it, the single
+ * number-rendering primitive shared by every tile (phone and tablet, hero,
+ * throughput, metrics). One place owns the JetBrains-Mono + tabular + baseline
+ * treatment so the figures read identically everywhere.
+ */
+@Composable
+fun MonoValue(
+    value: String,
+    valueFontSize: TextUnit,
+    valueColor: Color,
+    unit: String? = null,
+    unitFontSize: TextUnit = (valueFontSize.value * 0.42f).sp,
+    unitColor: Color = LocalWattsonColors.current.muted,
+    valueWeight: FontWeight = FontWeight.Medium,
+    letterSpacing: TextUnit = (-0.02).sp,
+) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(
+            text = value,
+            style = TextStyle(
+                fontFamily = WattsonMono,
+                fontWeight = valueWeight,
+                fontSize = valueFontSize,
+                letterSpacing = letterSpacing,
+                color = valueColor,
+            ),
+            modifier = Modifier.alignByBaseline(),
+        )
+        if (!unit.isNullOrBlank()) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = unit,
+                style = TextStyle(fontFamily = WattsonMono, fontWeight = FontWeight.Normal, fontSize = unitFontSize, color = unitColor),
+                modifier = Modifier.alignByBaseline(),
+            )
         }
     }
 }
