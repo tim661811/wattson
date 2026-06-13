@@ -6,7 +6,7 @@ This is an unofficial project, not affiliated with or endorsed by EcoFlow.
 
 ## Status
 
-Phases 0-2 implemented. The approved design lives in `docs/design/2026-06-03-architecture.md` (read it first); per-phase state is in `docs/design/phase-N-progress.md`. Phase 2 (phone/tablet v1, read-only: both device handlers, registries, foreground service, onboarding/login, designed dashboard) is code-complete pending its on-device verification pass. Next: Phase 3 (Android Auto; its design is at `docs/design/UI/android-auto.html`), Phase 4 (control; the dashboard designs' toggle rows belong to it).
+Phases 0-2 implemented and verified on hardware. Phase 3 (Android Auto) is code-complete on the `phase-3` branch, pending the head-unit/DHU on-device pass. The approved design lives in `docs/design/2026-06-03-architecture.md` (read it first); per-phase state is in `docs/design/phase-N-progress.md`. Phase 3 added the read-only car surface (five-cell `GridTemplate` reading the same `DeviceFleetStateStore`, design at `docs/design/UI/android-auto.html`), the AGP 9.2 / Gradle 9.5.1 / Kotlin 2.3.21 toolchain refresh, and reading-staleness (timestamps on `DeviceState`, the `Staleness` helper, the phone hero "Ns STALE" marker). Next: Phase 4 (control; the dashboard designs' toggle rows and the car's two power-flow toggles belong to it).
 
 ## What it is, in one breath
 
