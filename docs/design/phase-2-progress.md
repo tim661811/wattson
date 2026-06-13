@@ -107,6 +107,34 @@ protocol/service slice, one after the UI slice).
   second path, 10+ minute backgrounding, a physical device power-cycle, the
   official-EcoFlow-app conflict test, and scan battery cost over a long session.
 
+## Design-fidelity pass (2026-06-13, verified on phone + tablet over USB)
+
+Tim asked for a 99% match to the returned designs. The first build was structurally
+right but visually off; this pass closed the gap:
+
+- Bundled JetBrains Mono (OFL, in NOTICE) for all numerics and mono caps; Android's
+  generic monospace was the biggest tell.
+- Centralized number rendering in one `MonoValue` composable (shared phone + tablet),
+  plus shared `HeroCap`, `netFlowVisual`, `TabletCard`, `TabletLabel`; no duplicated
+  baseline rows.
+- Label rows match the design: right-aligned tags (SOC, BATTERY FLOW, the live
+  "@ N W" rate on time tiles), the status tile titled "Alternator charger".
+- Glow rings on chip dots and the hero cap glyph; real line icons (Bluetooth, bell,
+  bolt) instead of placeholder glyphs; edge-to-edge insets; design label metrics.
+- **Neutral power-flow state** (Tim's bug: 0 W read as "charging" with "99+ h to
+  full"). New tested `PowerFlow` classifier in :core (CHARGING / DRAINING / STEADY
+  band at |net| <= 5 W). Every surface agrees: hero cap, net-power tile/bar, and the
+  contextual time tile (dropped entirely when steady).
+- Tablet rebuilt from a scaled phone grid into the design's bespoke layout: giant SoC
+  hero with the charging cap + time-to-full in the left column, a center-origin
+  net-power bar gauge, a grouped INPUT/OUTPUT throughput tile, and an
+  alternator-DC / car-battery 2-up row. Toggles remain Phase 4.
+
+Verified live on real hardware: STEADY (HOLDING STEADY, no fill, no time tile) and
+DRAINING (orange leftward bar fill, time-to-empty, no cap) on phone and tablet. The
+CHARGING path (green rightward fill, "CHARGING FROM ALTERNATOR", time-to-full) is
+built and design-matched but not yet seen with the alternator actually pushing watts.
+
 ## Known follow-ups (deliberate, with triggers)
 
 - Drift-guard test tying `DefaultDashboardGenerator`'s hardcoded keys to handler-emitted
